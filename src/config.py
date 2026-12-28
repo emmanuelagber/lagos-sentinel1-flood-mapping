@@ -65,6 +65,19 @@ PRE_ALT_DATE = "2026-06-23"    # S1A, same track, 7 days before the documented f
 
 # Dry-season reference composite (same track) used as an alternative baseline
 DRY_BASELINE_WINDOW = "2025-12-01/2026-02-28"  # Harmattan dry season
+# The eight scenes the dry-season median is intended to use (S1A, relative orbit 95).
+# The pipeline stops if the catalogue returns a different list, instead of silently
+# computing a median from fewer (or other) scenes.
+DRY_BASELINE_ITEMS = (
+    "S1A_IW_GRDH_1SDV_20251201T053006_20251201T053035_062117_07C5F6_rtc",
+    "S1A_IW_GRDH_1SDV_20251213T053005_20251213T053034_062292_07CCCD_rtc",
+    "S1A_IW_GRDH_1SDV_20251225T053004_20251225T053033_062467_07D394_rtc",
+    "S1A_IW_GRDH_1SDV_20260106T053003_20260106T053032_062642_07DA5A_rtc",
+    "S1A_IW_GRDH_1SDV_20260118T053002_20260118T053031_062817_07E115_rtc",
+    "S1A_IW_GRDH_1SDV_20260130T053001_20260130T053030_062992_07E75C_rtc",
+    "S1A_IW_GRDH_1SDV_20260211T053000_20260211T053029_063167_07EDE4_rtc",
+    "S1A_IW_GRDH_1SDV_20260223T053000_20260223T053029_063342_07F48B_rtc",
+)
 
 # --------------------------------------------------------------------------
 # Flood-detection parameters (defaults; sensitivity tested in notebook 03)

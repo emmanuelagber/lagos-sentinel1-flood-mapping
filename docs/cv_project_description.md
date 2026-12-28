@@ -15,7 +15,7 @@ Built an open Python workflow that detects new open surface water from Sentinel-
 - **Results with uncertainty.** Mapped 6.1 km² of new open surface water (3.2–9.6 km² across 20 threshold settings). Showed that the baseline choice dominates locational uncertainty: an alternative baseline gave a similar area but low spatial agreement (Jaccard 0.21).
 - **Exposure.** Quantified spatial overlap with building footprints (109; 92–165 under 20 m edge shifts), roads (4.8 km) and modelled population (1,139; 190–10,555 by estimator). Reported these as overlaps, not impacts.
 - **Validation design.** No contemporaneous flood reference existed, so no flood accuracy was claimed. Instead used a classifier test on stable water and land, sensitivity analysis, VV/VH and temporal consistency, and a press-report plausibility check. The plausibility check found almost no detected water near reported urban flooding; this is presented as an observation with candidate explanations.
-- **Deliverables.** A modular repository with executed notebooks, 24 software unit tests on synthetic data, 10 maps and a research report.
+- **Deliverables.** A modular repository with executed notebooks, 55 software unit tests (synthetic data and simulated failures), 10 maps and a research report.
 
 ## One-sentence version (motivation letter or application form)
 

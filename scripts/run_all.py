@@ -1,12 +1,13 @@
 """Pipeline driver: data access, provenance check, notebooks, tests, report.
 
-Status: every step below has been run individually; this driver has NOT yet
+Status: every step below has been run individually; a fresh-clone pass of this driver failed once
+(strile read error, since hardened) and has NOT yet
 been run end to end in a single pass from a fresh clone.
 
     python scripts/run_all.py            # download (cached) + notebooks 01-05 + tests + PDF report
 
 Approximate run time on a 12-thread laptop with 16 GB RAM: 60-90 min, most
-of it downloading about 2 GB of Sentinel-1 data and computing the dry-season median.
+of it reading the Lagos window of 12 Sentinel-1 scenes (the dry-season median alone took 20 min in a test).
 """
 import subprocess
 import sys

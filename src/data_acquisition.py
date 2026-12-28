@@ -28,6 +28,10 @@ import requests
 from shapely.geometry import shape
 
 from . import config as C
+from .retrieval import (AcquisitionError, acquire_all, atomic_output, check_expected_scenes,
+                        download_verified, redact_url, remove_stale_parts, retry_call,
+                        select_unique_items, sha256_file)
+from . import raster_io as R
 
 # --------------------------------------------------------------------------
 # Administrative boundaries
@@ -152,16 +156,18 @@ def load_stac_raster(items, bands, bbox=None, resolution=C.RESOLUTION, crs=C.CRS
     return odc.stac.load(items, **kw)
 
 
-def load_sentinel1_date(date: str, bbox=C.LAGOS_BBOX, relative_orbit=C.S1_RELATIVE_ORBIT):
-    """Load VV/VH gamma0 (linear power) for one acquisition date on one track.
+def resolve_item(item_id: str, collection: str = C.S1_COLLECTION):
+    """Fetch one STAC item by id with a *fresh* signature (SAS tokens expire)."""
+    found = list(stac_client().search(collections=[collection], ids=[item_id]).item_collection())
+    if not found:
+        raise AcquisitionError(f"STAC item {item_id} not found in {collection}")
+    return found[0]
 
-    Returns an ``xarray.Dataset`` with bands ``vv`` and ``vh`` (float32,
-    NaN outside the swath) on the 10 m UTM-31N grid.
-    """
-    items = [it for it in search_sentinel1(f"{date}/{date}", bbox=bbox)
-             if it.properties.get("sat:relative_orbit") == relative_orbit]
+
+def _load_sentinel1_date_once(date: str, bbox, relative_orbit):
+    items = select_unique_items(search_sentinel1(f"{date}/{date}", bbox=bbox), relative_orbit)
     if not items:
-        raise RuntimeError(f"No Sentinel-1 RTC item on {date} for relative orbit {relative_orbit}")
+        raise AcquisitionError(f"No Sentinel-1 RTC item on {date} for relative orbit {relative_orbit}")
     ds = load_stac_raster(items, ["vv", "vh"], dtype="float32", nodata=np.nan)
     ds = ds.isel(time=0).compute()
     for b in ("vv", "vh"):
@@ -170,41 +176,230 @@ def load_sentinel1_date(date: str, bbox=C.LAGOS_BBOX, relative_orbit=C.S1_RELATI
     return ds
 
 
+def load_sentinel1_date(date: str, bbox=C.LAGOS_BBOX, relative_orbit=C.S1_RELATIVE_ORBIT,
+                        attempts: int = 5):
+    """Load VV/VH gamma0 (linear power) for one acquisition date on one track.
+
+    Returns an ``xarray.Dataset`` with bands ``vv`` and ``vh`` (float32,
+    NaN outside the swath) on the 10 m UTM-31N grid. The whole read is retried
+    (bounded, exponential backoff); every attempt searches the catalogue again, so
+    the COG URLs are freshly signed. Raises ``AcquisitionError`` when exhausted.
+    """
+    return retry_call(lambda n: _load_sentinel1_date_once(date, bbox, relative_orbit),
+                      what=f"Sentinel-1 RTC {date}", attempts=attempts, retry_on=(Exception,))
+
+
+def validate_cog(path: Path) -> None:
+    """Raise if ``path`` is not a readable GeoTIFF (opens it and reads the first
+    and last 512 x 512 windows, which catches truncated downloads)."""
+    import rasterio
+    from rasterio.windows import Window
+
+    with rasterio.open(path) as s:
+        if s.count < 1 or s.width < 1 or s.height < 1:
+            raise ValueError("empty raster")
+        n = 512
+        s.read(1, window=Window(0, 0, min(n, s.width), min(n, s.height)))
+        s.read(1, window=Window(max(0, s.width - n), max(0, s.height - n),
+                                min(n, s.width), min(n, s.height)))
+
+
+S1_LOCAL = C.DATA_RAW / "s1_rtc"
+
+
+def local_scene_path(item_id: str, band: str, folder: Path | None = None) -> Path:
+    return (folder or S1_LOCAL) / f"{item_id}_{band}.tif"
+
+
+def download_scene_band(item_id: str, band: str, folder: Path | None = None, attempts: int = 5,
+                        **kw) -> dict:
+    """Download one provider-processed RTC COG (one band) to local disk.
+
+    Each attempt re-resolves the STAC item, so the signed URL is always fresh.
+    The file is written to ``<name>.part`` with HTTP-Range resume, size and
+    readability checks, then renamed atomically. This is the same provider
+    product as the remote read; no original GRD product is involved.
+    """
+    dest = local_scene_path(item_id, band, folder)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    seen = {}
+
+    def url(_n):
+        href = resolve_item(item_id).assets[band].href
+        seen["href"] = redact_url(href)
+        return href
+
+    info = download_verified(url, dest, what=f"{item_id} [{band}]", attempts=attempts,
+                             validate=validate_cog, **kw)
+    info.update(item_id=item_id, band=band, file=dest.name, href=seen.get("href", "(cached)"))
+    return info
+
+
+S1_CROPS = C.DATA_RAW / "s1_rtc_crops"
+
+
+def crop_path(item_id: str, band: str, folder: Path | None = None) -> Path:
+    return (folder or S1_CROPS) / f"{item_id}_{band}.tif"
+
+
+def _validate_crop(path: Path, gb) -> None:
+    import rasterio
+
+    validate_cog(path)
+    with rasterio.open(path) as s:
+        if (s.height, s.width) != tuple(gb.shape):
+            raise ValueError(f"crop shape {(s.height, s.width)} != analysis grid {tuple(gb.shape)}")
+        if not np.isfinite(s.read(1, out_shape=(s.height // 8, s.width // 8))).any():
+            raise ValueError("crop has no valid pixels")
+
+
+def fetch_scene_crop(item_id: str, band: str, gb, folder: Path | None = None,
+                     attempts: int = 5, sleep=None, log=print) -> dict:
+    """Read one scene's ``band`` on the analysis grid and cache it as a local GeoTIFF.
+
+    This is the *same* remote read as before (odc-stac, nearest neighbour, whole-pixel
+    aligned grid, ``value > 0`` mask) but made fail-safe per scene: every attempt
+    resolves the STAC item again (fresh signature), a failure retries with
+    exponential backoff, and the crop is written to ``.part`` then renamed after it
+    has been re-opened and checked. An existing valid crop is reused.
+    """
+    import time
+    from . import raster_io as R
+
+    sleep = sleep or time.sleep
+    dest = crop_path(item_id, band, folder)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    info = {"item_id": item_id, "band": band, "file": dest.name, "mode": "window-crop"}
+    if dest.exists():
+        try:
+            _validate_crop(dest, gb)
+            return {**info, "cached": True, "attempts_used": 0, "bytes": dest.stat().st_size,
+                    "sha256": sha256_file(dest)}
+        except Exception:
+            log(f"[cache] {item_id}: cached crop failed validation; re-reading")
+            dest.unlink()
+    used = {}
+
+    def once(n):
+        used["n"] = n
+        it = resolve_item(item_id)                    # fresh signed URLs every attempt
+        used["href"] = redact_url(it.assets[band].href)
+        ds = load_stac_raster([it], [band], dtype="float32", nodata=np.nan, geobox=gb)
+        a = ds[band].isel(time=0).compute().values
+        a = np.where(a > 0, a, np.nan).astype("float32")
+        R.write(a, dest, gb, units="gamma0 linear power", item=item_id, band=band)  # atomic
+        try:
+            _validate_crop(dest, gb)
+        except Exception as e:
+            dest.unlink(missing_ok=True)
+            raise OSError(f"written crop failed validation: {e}") from None
+
+    retry_call(once, what=f"{item_id} [{band}]", attempts=attempts, retry_on=(Exception,),
+               sleep=sleep, log=log)
+    return {**info, "cached": False, "attempts_used": used["n"], "href": used["href"],
+            "bytes": dest.stat().st_size, "sha256": sha256_file(dest)}
+
+
+def median_of_crops(paths, out: Path, gb, tags: dict) -> None:
+    """Pixel-wise NaN-aware median of co-registered crops, written atomically.
+
+    Row strips keep memory low; the result is the same statistic as
+    ``xarray.median(dim='time', skipna=True)`` (mean of the two middle values for
+    an even count). Order of ``paths`` does not affect the result.
+    """
+    import warnings
+    import rasterio
+    from rasterio.windows import Window
+
+    srcs = [rasterio.open(p) for p in paths]
+    try:
+        h, w = gb.shape.y, gb.shape.x
+        prof = R.grid_profile(gb)
+        with atomic_output(Path(out)) as tmp:
+            with rasterio.open(tmp, "w", **prof) as dst:
+                for r0 in range(0, h, 512):
+                    win = Window(0, r0, w, min(512, h - r0))
+                    stack = np.stack([s.read(1, window=win) for s in srcs])
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore", RuntimeWarning)   # all-NaN columns -> NaN
+                        med = np.nanmedian(stack, axis=0).astype("float32")
+                    dst.write(med, 1, window=win)
+                dst.update_tags(**{k: str(v) for k, v in tags.items()})
+    finally:
+        for s in srcs:
+            s.close()
+
+
 def load_sentinel1_composite(window: str, out_dir: Path, bbox=C.LAGOS_BBOX,
-                             relative_orbit=C.S1_RELATIVE_ORBIT, bands=("vv",)):
+                             relative_orbit=C.S1_RELATIVE_ORBIT, bands=("vv",),
+                             expected_ids=C.DRY_BASELINE_ITEMS, crop_folder: Path | None = None,
+                             mode: str = "window"):
     """Temporal median of all acquisitions on one track within ``window``.
 
-    Computed lazily with dask in 1024x1024 blocks and streamed to GeoTIFF
-    (``<out_dir>/dry_median_<band>.tif``) to stay within modest RAM.  Only VV
-    is needed by the analysis (alternative baseline).  Planetary Computer
-    signed URLs expire after about an hour, so each band is loaded with
-    freshly signed items.
-    Returns the list of STAC item ids used.
-    """
-    import dask
-    import rioxarray  # noqa: F401  (registers the .rio accessor)
+    Why this is built as it is: a single remote COG read that fails part-way (for
+    example ``_TIFFPartialReadStripArray ... strile``) used to abort the whole
+    lazily-evaluated dask graph. Now:
 
-    items = [it for it in search_sentinel1(window, bbox=bbox)
-             if it.properties.get("sat:relative_orbit") == relative_orbit]
-    # one item per acquisition (the catalogue can contain duplicates)
-    seen, uniq = set(), []
-    for it in sorted(items, key=lambda i: i.properties["datetime"]):
-        key = it.properties["datetime"][:16]
-        if key not in seen:
-            seen.add(key)
-            uniq.append(it)
-    ids = [it.id for it in uniq]
-    with dask.config.set(scheduler="threads", num_workers=4):
-        for b in bands:
-            fresh = [it for it in search_sentinel1(window, bbox=bbox) if it.id in ids]
-            fresh = list({it.id: it for it in fresh}.values())
-            ds = load_stac_raster(fresh, [b], dtype="float32", nodata=np.nan,
-                                  chunks={"x": 1024, "y": 1024, "time": -1})
-            med = ds[b].where(ds[b] > 0).median(dim="time", skipna=True).astype("float32")
-            med.rio.write_crs(C.CRS_PROC).rio.write_nodata(np.nan).rio.to_raster(
-                out_dir / f"dry_median_{b}.tif", compress="deflate", tiled=True, lock=True,
-                compute=True)
-    return [it.id for it in uniq]
+    1. the scene list is resolved from STAC (retried) and must equal ``expected_ids``;
+    2. **every** scene is fetched on its own with ``fetch_scene_crop`` (fresh signing,
+       bounded retries, atomic local cache); all scenes are attempted and, if any
+       fail, the function raises *before* any composite is written;
+    3. the median is computed from the local crops (``median_of_crops``);
+    4. ``dry_median_<band>.tif`` is written via ``.part`` + atomic rename together with
+       ``dry_median_<band>.provenance.json`` (scene ids, sizes, sha256, URLs without
+       tokens); the scene ids are also embedded as a GeoTIFF tag.
+
+    ``mode="full"`` is a fallback for a persistently failing remote range read: it
+    first downloads each complete provider RTC COG (about 2 GB per scene and band)
+    and reads the crop from the local file. It is the same provider product and the
+    same processing; no original GRD is involved.
+
+    Returns the item ids used, sorted by acquisition time.
+    """
+    out_dir = Path(out_dir)
+    remove_stale_parts(out_dir)
+    items = retry_call(lambda n: select_unique_items(search_sentinel1(window, bbox=bbox), relative_orbit),
+                       what=f"STAC search {window}", retry_on=(Exception,))
+    ids = [it.id for it in items]
+    if expected_ids:
+        check_expected_scenes(ids, expected_ids)
+    if not ids:
+        raise AcquisitionError(f"No scenes found for {window}")
+    gb = get_geobox()
+    for b in bands:
+        def per_scene(i, b=b):
+            if mode == "full":
+                d = download_scene_band(i, b, S1_LOCAL)
+                return {**d, **fetch_scene_crop_local(i, b, gb, crop_folder), "mode": "full-download"}
+            return fetch_scene_crop(i, b, gb, crop_folder)
+        got = acquire_all(ids, per_scene)
+        out = out_dir / f"dry_median_{b}.tif"
+        median_of_crops([crop_path(i, b, crop_folder) for i in ids], out, gb,
+                        {"statistic": "median", "band": b, "window": window, "items": ";".join(ids),
+                         "units": "gamma0 linear power"})
+        prov = {"product": f"{C.S1_COLLECTION} (provider RTC gamma0, linear power)", "band": b,
+                "statistic": "median", "mask": "value > 0 (else NaN); NaN-aware median", "window": window,
+                "relative_orbit": relative_orbit, "retrieval_mode": mode,
+                "created_utc": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "scenes": [{"order": k + 1, "acquired_utc": it.properties["datetime"], **got[it.id]}
+                           for k, it in enumerate(items)]}
+        with atomic_output(out_dir / f"dry_median_{b}.provenance.json") as tmpj:
+            tmpj.write_text(json.dumps(prov, indent=2))
+    return ids
+
+
+def fetch_scene_crop_local(item_id: str, band: str, gb, crop_folder: Path | None = None) -> dict:
+    """Fallback path: cut the analysis-grid crop out of an already downloaded full COG."""
+    it = resolve_item(item_id).clone()
+    it.assets[band].href = str(local_scene_path(item_id, band))
+    ds = load_stac_raster([it], [band], dtype="float32", nodata=np.nan, geobox=gb)
+    a = ds[band].isel(time=0).compute().values
+    a = np.where(a > 0, a, np.nan).astype("float32")
+    dest = crop_path(item_id, band, crop_folder)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    R.write(a, dest, gb, units="gamma0 linear power", item=item_id, band=band)
+    _validate_crop(dest, gb)
+    return {"crop_file": dest.name, "crop_sha256": sha256_file(dest)}
 
 
 def load_single_asset_collection(collection: str, asset: str, bbox=C.LAGOS_BBOX,

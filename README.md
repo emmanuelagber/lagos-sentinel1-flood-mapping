@@ -58,7 +58,7 @@ The exact item identifiers, licences and access methods are in [`docs/data_sourc
 
 **Sentinel-1 provenance in brief** (full record: [`docs/data_provenance.md`](docs/data_provenance.md)):
 * **Source.** The imagery is Microsoft Planetary Computer's RTC γ⁰ product. The provider derived it from Copernicus Sentinel-1 GRD scenes, carrying out calibration, noise removal, terrain flattening and orthorectification.
-* **Access.** The COGs were streamed anonymously via STAC/odc-stac and cached locally. **No original GRD product was downloaded or processed** in this project.
+* **Access.** The COGs are read anonymously via STAC/odc-stac (only the Lagos window is read) and cached locally. Reads are retried with fresh signed URLs; the eight dry-season scenes are cached one by one and all eight are required (see *Robust retrieval* in §11). **No original GRD product was downloaded or processed** in this project.
 * **Verification.** The cached rasters were compared with the remote source in sampled windows on 28 Dec 2026 (27 of 27 windows pixel-identical).
 * **Google Earth Engine** was **not** used; the script in `gee/` is an optional alternative that was never executed.
 
@@ -132,7 +132,7 @@ These results come from the executed notebooks; the tables are in [`outputs/stat
   * **What the data cannot settle:** which of these explanations applies.
 * **Validation.** All optical imagery was cloud-covered and there was no Copernicus EMS activation, so **no flood-map accuracy metrics are reported**.
   * **Classifier test.** The water/land classifier agrees with JRC reference water at F1 = 0.98 before the event and 0.94 during it. That figure tests the classifier on stable surfaces, not the flood map.
-  * **Software tests.** The 24 unit tests are software tests on synthetic data, not scientific validation.
+  * **Software tests.** The 55 unit tests (24 numerical core, 31 retrieval and failure handling) are software tests on synthetic data or simulated failures, not scientific validation.
 
 ## 10. Limitations
 
@@ -156,13 +156,24 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-**Pipeline driver** (about 60–90 min; reads ~2 GB remotely and uses ~4 GB of disk):
+**Pipeline driver** (about 60–90 min; reads the Lagos window of 12 scenes remotely, and the cached crops use a few GB of disk):
 
 ```bash
 python scripts/run_all.py
 ```
 
-`run_all.py` runs the steps below in order. **Each step has been run on its own. A single uninterrupted `run_all.py` pass from a fresh clone has not yet been demonstrated** (see [`docs/data_provenance.md`](docs/data_provenance.md#8-reproducibility-status)). The notebooks have been re-executed from the cached data after the v1.1 corrections.
+**Robust retrieval (added after a failed fresh-clone test).** A fresh-clone run stopped in `load_sentinel1_composite()` with `RasterioIOError: Read failed / _TIFFPartialReadStripArray: Cannot read offset/size for strile`. That message means GDAL could not read the tile-offset table of a remote COG through HTTP range requests. The usual causes are a truncated range response, throttling, or a signed URL that expired during a long run. The retrieval code now handles this as follows ([`src/retrieval.py`](src/retrieval.py), [`src/data_acquisition.py`](src/data_acquisition.py)):
+
+* every attempt resolves the STAC item again, so the URL is freshly signed;
+* each scene is read separately, with up to 5 attempts and exponential backoff (2, 4, 8, 16 s, jittered, capped at 60 s);
+* the eight dry-season scenes are fixed in `config.DRY_BASELINE_ITEMS`. The run stops if STAC returns a different list. A scene that still fails after all attempts is named in the error, **no composite is written**, and the other scenes remain cached for the re-run;
+* each scene is cached as a GeoTIFF crop on the analysis grid in `data/raw/s1_rtc_crops/`. The median is computed from those local crops, which holds the same pixels as the remote read, so the statistic is unchanged;
+* all outputs are written as `<name>.part` and renamed only after they have been re-opened and checked. Any `*.part` file found at start-up is deleted;
+* the composite gets a `dry_median_vv.provenance.json` (scene ids, sizes, sha256, URLs **without** tokens) and the scene ids are embedded in the GeoTIFF tags. Signed URLs and SAS tokens are removed from all log and error text.
+
+Fallback if remote range reads keep failing: set the mode to `"full"` (`load_sentinel1_composite(..., mode="full")`), which first downloads each complete provider RTC COG. The full VV files are about **2 GB each (about 16 GB for eight)**. This is the same provider product, not the original GRD.
+
+`run_all.py` runs the steps below in order. **Each step has been run on its own. A fresh-clone `run_all.py` pass failed once in the dry-season composite (see above) and has not yet been re-demonstrated after the fix** (see [`docs/data_provenance.md`](docs/data_provenance.md#8-reproducibility-status)). The notebooks have been re-executed from the cached data after the v1.1 corrections.
 
 | Step | Command |
 |---|---|
@@ -200,7 +211,7 @@ python gee/flood_mapping_gee.py --project <your-cloud-project-id>
 ├── data/          raw/ intermediate/ processed/ (only the small flood rasters/vectors are versioned) · reference/
 ├── outputs/       maps/ (10 maps + detail) · figures/ · statistics/ (CSV/JSON)
 ├── reports/       final_report.pdf
-└── tests/         test_core.py (24 software tests, synthetic data)
+└── tests/         test_core.py (24 numerical tests) and test_retrieval.py (31 retry/download/failure tests), all synthetic
 ```
 
 ## 12. Future research

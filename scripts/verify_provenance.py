@@ -44,6 +44,12 @@ ROLE = {"pre": "pre-event (primary baseline)", "post": "post-event (analysis ima
 
 
 def remote_window(href, cached, w):
+    from src.retrieval import retry_call
+    return retry_call(lambda n: _remote_window(href, cached, w), what="remote window read",
+                      retry_on=(Exception,))
+
+
+def _remote_window(href, cached, w):
     with rasterio.open(href) as r:
         rw = from_bounds(*cached.window_bounds(w), transform=r.transform)
         rw = rw.round_offsets().round_lengths()
@@ -98,13 +104,8 @@ for tag in TAGS:
                 print(ver[-1], flush=True)
 
 # dry-season median: same item selection rule as load_sentinel1_composite
-items = [it for it in D.search_sentinel1(C.DRY_BASELINE_WINDOW)
-         if it.properties.get("sat:relative_orbit") == C.S1_RELATIVE_ORBIT]
-seen, uniq = set(), []
-for it in sorted(items, key=lambda i: i.properties["datetime"]):
-    k = it.properties["datetime"][:16]
-    if k not in seen:
-        seen.add(k); uniq.append(it)
+from src.retrieval import select_unique_items
+uniq = select_unique_items(D.search_sentinel1(C.DRY_BASELINE_WINDOW), C.S1_RELATIVE_ORBIT)
 for it in uniq:
     prov.append({"role": ROLE["dry"], "cached_file": "data/intermediate/dry_median_vv.tif (VV median of 8)", **meta(it)})
 with rasterio.open(C.DATA_INT / "dry_median_vv.tif") as s:

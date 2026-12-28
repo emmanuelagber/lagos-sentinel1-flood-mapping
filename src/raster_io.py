@@ -27,10 +27,13 @@ def write(arr: np.ndarray, path: Path, geobox, nodata=None, **tags) -> Path:
     prof = grid_profile(geobox, dtype=arr.dtype.name, nodata=nodata)
     if arr.dtype == np.uint8:
         prof["predictor"] = 1
-    with rasterio.open(path, "w", **prof) as dst:
-        dst.write(arr, 1)
-        if tags:
-            dst.update_tags(**{k: str(v) for k, v in tags.items()})
+    from .retrieval import atomic_output
+    path = Path(path)
+    with atomic_output(path) as tmp:   # never leave a half-written raster at ``path``
+        with rasterio.open(tmp, "w", **prof) as dst:
+            dst.write(arr, 1)
+            if tags:
+                dst.update_tags(**{k: str(v) for k, v in tags.items()})
     return path
 
 

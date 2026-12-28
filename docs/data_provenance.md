@@ -67,7 +67,7 @@ python scripts/fetch_sentinel1.py      # tier 1 -> tier 2 (Sentinel-1 caches + s
 python scripts/fetch_ancillary.py      # DEM, JRC GSW, WorldCover, WorldPop, buildings, OSM
 python scripts/build_notebooks.py 01 02 03 04 05   # tier 2 -> tier 3 (all maps, figures, statistics)
 python scripts/verify_provenance.py    # re-query STAC and compare caches with the remote COGs
-python -m pytest -q tests              # 24 software unit tests on synthetic data
+python -m pytest -q tests              # 55 software unit tests (24 core + 31 retrieval; synthetic data, simulated failures)
 python scripts/make_workflow_diagram.py
 python scripts/build_report.py docs/research_report.md reports/final_report.pdf
 ```
@@ -102,6 +102,26 @@ The history below was reconstructed from the recorded command log of the working
 * **`dry_median_vv.tif`, version of the code.** It was produced by an **earlier version** of `load_sentinel1_composite` (VV and VH in one pass, without re-signing URLs). The repository now contains the later VV-only version. The median rule (mask γ⁰ ≤ 0, per-pixel median ignoring NaN) is the same in both.
 * **`dry_median_vv.tif`, missing tags and item list.** The file has no `items` tag. Its item list in `s1_download_log.json` comes from a STAC query made 17 minutes after the median was written, not from the run that built it. To close that gap, `scripts/verify_provenance.py` re-read the eight listed scenes and recomputed their median in three windows. It matched the stored file exactly (§6), so the stored median is consistent with those eight scenes.
 * **What cannot be recovered.** There is no separate log of the HTTP requests or of the exact signed URLs used, and no checksum of the remote files at download time. The history above is the complete record available.
+
+### 5.3 Retrieval approach for the dry-season composite (v1.2)
+
+A fresh-clone test failed here with `RasterioIOError: Read failed` / `_TIFFPartialReadStripArray: Cannot read offset/size for strile` while reading remote COGs. This message says only that GDAL could not read a COG's tile-offset table through HTTP range requests. From the error alone the cause cannot be told apart between a truncated response, throttling or network instability, and an expired signed URL, so the code covers all three.
+
+| Measure | Where |
+|---|---|
+| Fresh STAC resolution (new signature) on every attempt | `resolve_item`, `fetch_scene_crop` |
+| Bounded retries (5), exponential backoff with jitter, capped at 60 s | `retrieval.retry_call` |
+| Fixed list of the eight intended scenes; mismatch stops the run | `config.DRY_BASELINE_ITEMS`, `check_expected_scenes` |
+| Each scene read and cached on its own as an analysis-grid crop (`data/raw/s1_rtc_crops/`); all scenes are attempted; any failure aborts before a composite is written | `fetch_scene_crop`, `acquire_all` |
+| Median computed from the local crops: NaN-aware, `value > 0`, nearest neighbour, same grid | `median_of_crops` |
+| `.part` file plus atomic rename after a re-open check; stale `.part` removed at start | `retrieval.atomic_output`, `raster_io.write` |
+| Scene ids in the GeoTIFF tag and in `dry_median_vv.provenance.json` (sizes, sha256, redacted URLs) | `load_sentinel1_composite` |
+| No SAS tokens in logs or error messages | `retrieval.redact_url`, `redact_text` |
+| Fallback `mode="full"`: download each full provider RTC COG (about 2 GB per scene and band), resume and verify | `download_scene_band` |
+
+None of this changes the product (provider RTC γ⁰, no original GRD), the grid, the mask or the statistic. The flood methodology, thresholds and results are untouched. Tests: `tests/test_retrieval.py`. They use simulated failures only, not real network faults.
+
+**Equivalence check (28 December 2026).** The new code path was run into a scratch folder and produced all eight scenes in 20 min, with every first attempt succeeding. The resulting median was compared with the `dry_median_vv.tif` used for the published results: same grid and CRS, 55,203,060 valid pixels compared, 0 mask mismatches, 0 differing pixels (max |Δ| = 0). The real failure (strile read) did not recur in that run, so the retry path itself was tested only with simulated faults, not with the original fault. The cached composite in `data/intermediate` was not rewritten, so it carries no embedded scene list. `fetch_sentinel1.py` then falls back to the intended list in `config.DRY_BASELINE_ITEMS`; a fresh clone writes the list and the provenance JSON.
 
 ## 6. Verification against the remote source
 
@@ -143,5 +163,5 @@ It is an optional, unexecuted alternative, kept for anyone who wants an independ
 | Notebooks 01–05 run from the cached tier-2 data and regenerate all maps and statistics | **Demonstrated** on 28 December 2026 (re-executed after the corrections in this version) |
 | Flood map re-derives exactly from the cached dB rasters | **Demonstrated** (audit re-derivation, 0 differing pixels) |
 | `pip install -r requirements.txt` resolves in a fresh virtual environment | Resolution checked (`pip install --dry-run`), full install not run |
-| `scripts/run_all.py` from a fresh clone on a different machine, including all downloads | **Not demonstrated.** The fetch scripts ran in the original session in several steps (§5.2), not in one clean pass |
+| `scripts/run_all.py` from a fresh clone on a different machine, including all downloads | **Failed once** (strile read error in the dry-season composite; retrieval hardened in v1.2, §5.3). **Not yet re-demonstrated.** The fetch scripts ran in the original session in several steps (§5.2), not in one clean pass |
 | Exact re-download in future | Depends on Planetary Computer keeping the items and the RTC processing version unchanged; OSM and building footprints change over time |

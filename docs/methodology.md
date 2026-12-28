@@ -148,7 +148,7 @@ Slope uses Horn's (1981) operator on GLO-30, bilinearly resampled to 10 m. Dista
 * **Water classifier**: tested against JRC reference water (occurrence ≥ 90 %) and stable land (occurrence = 0 and not WorldCover water/wetland/mangrove). Both classes are eroded by 3 pixels. Samples are drawn on a 500 m lattice, up to 2,500 per class (seed 42). Thresholds are unsupervised, so there is no leakage.
 * **Flood map**: no independent contemporaneous reference exists (all optical scenes cloud-covered, no Copernicus EMS activation). No flood accuracy metrics are reported. The map is assessed through sensitivity analysis, temporal and polarimetric consistency, and a plausibility check against press-reported neighbourhoods.
 * **Built-up diagnostic**: ΔVV of built-up pixels within 1 km of reported locations is compared with built-up pixels elsewhere. This records what the radar saw; it cannot tell apart the possible reasons for non-detection.
-* **Software tests**: `tests/test_core.py` (24 tests) checks the numerical functions on synthetic arrays. These are software tests, not validation of the flood map.
+* **Software tests**: `tests/test_core.py` (24 tests) checks the numerical functions on synthetic arrays; `tests/test_retrieval.py` (31 tests) checks retries, downloads and failure handling with simulated faults. These are software tests, not validation of the flood map.
 
 ## References
 
