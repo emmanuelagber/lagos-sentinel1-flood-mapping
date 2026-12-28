@@ -1,0 +1,31 @@
+MIT License
+
+Copyright (c) 2026 Oryina Emmanuel Agber
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+The MIT licence covers the code and documentation written for this project.
+Input datasets keep their own licences (see docs/data_sources.md):
+Copernicus Sentinel data (free, full and open; ESA/EU), Copernicus DEM GLO-30
+(Copernicus licence), JRC Global Surface Water (CC BY 4.0), ESA WorldCover
+(CC BY 4.0), WorldPop (CC BY 4.0), geoBoundaries gbOpen (CC BY 4.0),
+OpenStreetMap (ODbL 1.0) and Microsoft Global ML Building Footprints (ODbL 1.0).
+Derived vector layers that combine OSM or Microsoft footprints are released
+under ODbL 1.0.

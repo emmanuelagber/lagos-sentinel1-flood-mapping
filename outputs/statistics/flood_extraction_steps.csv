@@ -1,0 +1,8 @@
+step,km2
+open water post-event (VV < T_post),691.94
+open water pre-event (VV < T_pre),723.94
+candidates: water post & not water pre & dVV < -3 dB,24.33
+removed: reference water (JRC >= 80% or WorldCover water),-15.83
+removed: slope > 5 deg,-0.79
+removed: patches < 8 px (800 m2),-1.6
+FINAL mapped new inundation,6.12

@@ -1,0 +1,17 @@
+type,variant,buildings_intersecting,road_km,km2,pop_areal_weighted,pop_majority_cell,pop_any_overlap
+as published,primary map (0 m),109,4.806,,,,
+positional,flood polygons buffered +10 m,204,10.893,,,,
+positional,flood polygons buffered +20 m,370,16.737,,,,
+positional,"shifted dx=+20 m, dy=+0 m",98,3.969,,,,
+positional,"shifted dx=-20 m, dy=+0 m",139,5.395,,,,
+positional,"shifted dx=+0 m, dy=+20 m",148,3.286,,,,
+positional,"shifted dx=+0 m, dy=-20 m",109,4.431,,,,
+positional,"shifted dx=+20 m, dy=+20 m",122,2.35,,,,
+positional,"shifted dx=-20 m, dy=-20 m",133,4.866,,,,
+positional,"shifted dx=+20 m, dy=-20 m",92,3.963,,,,
+positional,"shifted dx=-20 m, dy=+20 m",165,3.859,,,,
+definitional,primary map,109,4.806,6.12,1139.274,189.764,10554.713
+definitional,stable core (>= 15 of 20 threshold configurations),37,1.047,3.719,439.509,122.669,3878.466
+definitional,high-confidence VV and VH,13,0.488,2.464,268.807,63.505,2800.635
+definitional,23 June 2026 Sentinel-1A baseline,82,1.517,5.728,1172.588,157.96,11701.94
+definitional,dry-season median baseline,143,1.736,14.207,2047.32,603.347,14254.922

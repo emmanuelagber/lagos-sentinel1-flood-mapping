@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this workflow or its outputs, please cite it as below."
+title: "Sentinel-1 SAR-Based Surface-Water Change Detection and Spatial Exposure Assessment During the June 2026 Lagos Flood Event"
+abstract: "An open Earth Observation workflow that detects new open surface water from provider-processed Sentinel-1 RTC imagery (Microsoft Planetary Computer) by change detection, and assesses the spatial overlap of buildings, roads and modelled population with it, applied to the 28 June - 1 July 2026 flood in Lagos State, Nigeria. Independent project; not peer-reviewed."
+type: software
+authors:
+  - family-names: "Agber"
+    given-names: "Oryina Emmanuel"
+    city: "Lagos"
+    country: "NG"
+version: "1.1.0"
+date-released: "2026-12-28"
+license: MIT
+keywords:
+  - Sentinel-1
+  - SAR
+  - flood mapping
+  - change detection
+  - exposure assessment
+  - Lagos
+  - Earth observation

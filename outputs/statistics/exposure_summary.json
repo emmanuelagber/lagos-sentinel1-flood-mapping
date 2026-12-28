@@ -1,0 +1,28 @@
+{
+  "population": {
+    "population_lagos_state_worldpop2025": 12975715.029741451,
+    "population_in_domain": 12213506.241157789,
+    "exposed_areal_weighted": 1139.274113357218,
+    "exposed_any_overlap": 10554.71261563804,
+    "exposed_majority_cell": 189.76397068798542
+  },
+  "buildings": {
+    "buildings_in_analysis_domain": 1069497,
+    "buildings_centroid_in_flood": 63,
+    "buildings_intersecting_flood": 109,
+    "share_centroid": 5.890619609031161e-05,
+    "share_intersecting": 0.0001019170694260947
+  },
+  "sensitivity": {
+    "buildings_shift20m_min": 92,
+    "buildings_shift20m_max": 165,
+    "buildings_buffer10m": 204,
+    "buildings_buffer20m": 370,
+    "road_km_shift20m_min": 2.3495759537947047,
+    "road_km_shift20m_max": 5.394851479036503,
+    "road_km_buffer10m": 10.893127746366572,
+    "road_km_buffer20m": 16.73697513729538
+  },
+  "roads_km_inundated": 4.80581998163667,
+  "roads_network_km": 17047.283570992644
+}

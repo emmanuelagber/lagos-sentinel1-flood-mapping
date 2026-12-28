@@ -1,0 +1,15 @@
+source,description,likely effect on results,severity
+SAR physics in dense urban fabric,"Layover, radar shadow and double-bounce between walls and (flooded) ground; streets narrower than 10 m pixels",Under-detection of urban street flooding (omission); possible false positives in shadow zones,high
+Rain and wind at overpass,"Press reports describe >12 h of rain on 30 June subsiding ~14:00 WAT, so rain at 06:29 WAT is likely but inferred (no hourly rainfall record); rain and wind roughen water",Wind-roughened flood water looks bright -> omission; rain-cell attenuation can darken land -> commission,medium-high
+Acquisition timing,Single snapshot during the event; rain continued until ~14:00 WAT,"Captures morning state, not the maximum extent or duration; water may have expanded after overpass",high
+Pre-event wetness,Lagos government reported flash floods in the preceding two weeks,Water already present on 18 June is excluded -> omission; tested with dry-season and 23 June baselines,medium
+Vegetation,Flooding under emergent vegetation/mangrove increases backscatter (double bounce),Flooded vegetation not captured by a darkening-based method (omission),medium
+Permanent water mask,"JRC GSW v1.3 is 30 m and ends in 2020; land reclamation (e.g., Eko Atlantic, Lekki) changed shorelines",Shoreline mixed pixels; reclaimed land may be masked or unmasked incorrectly,low-medium
+Thresholds,Automatic split-based Otsu; ±1 dB and -2…-5 dB variations tested,Quantified by sensitivity range,quantified
+DEM,GLO-30 is a surface model; metre-level vertical error; Lagos relief small,Weak/biased terrain associations in built-up areas,medium
+Population grid,"WorldPop 2025 constrained 100 m model, not a census; uniform distribution assumed inside cells",Exposure estimate uncertain by a large factor locally; bracketed by three estimators,high
+Building footprints,"Microsoft ML footprints, imagery of varying date; incomplete in informal/new areas",Under-count of exposed buildings,medium
+OpenStreetMap roads,Volunteered data; completeness varies; no road width,Road exposure is a length of centreline within mapped water,medium
+Pre-event baseline choice,"18 June (S1D), 23 June (S1A) and dry-season median baselines give different maps",Similar total with the 23 June baseline but low spatial agreement (see Jaccard in notebook 03); dry baseline more than doubles the area,high
+Exposure geometry,"Buildings and roads lie mostly beside, not inside, mapped water; 10 m edges",Building and road counts change by a factor of 2-3 for 10-20 m edge changes (exposure_sensitivity.csv),high
+Boundary/coverage,Track 95 misses ~75 % of Badagry LGA; state boundary generalisation,No statement possible for uncovered area,known

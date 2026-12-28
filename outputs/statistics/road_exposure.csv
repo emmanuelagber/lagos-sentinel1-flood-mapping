@@ -1,0 +1,7 @@
+class,network_km,inundated_km,segments_touching_flood,share_inundated
+Local (residential/service/unclassified),14538.569,2.275,53.0,0.0
+Motorway/trunk,642.869,0.431,8.0,0.001
+Primary,594.488,1.692,3.0,0.003
+Secondary,503.277,0.278,5.0,0.001
+Tertiary,768.081,0.131,4.0,0.0
+Total,17047.284,4.806,73.0,0.0

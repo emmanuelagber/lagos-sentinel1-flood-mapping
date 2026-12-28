@@ -1,0 +1,25 @@
+{
+  "analysed_area_km2": 3432.861083984375,
+  "state_area_share_analysed": 0.9123671506474971,
+  "thresholds_db": {
+    "pre_vv": -12.265625,
+    "post_vv": -12.109375,
+    "pre_vh": -18.359375,
+    "post_vh": -18.203125,
+    "recession_vv": -12.578125,
+    "recession_vh": -18.359375,
+    "dry_vv": -12.734375
+  },
+  "flood_km2_primary": 6.119540691375732,
+  "flood_km2_vh": 4.841108322143555,
+  "flood_km2_range_20cfg": [
+    3.218118906021118,
+    9.570383071899414
+  ],
+  "flood_km2_stable_15of20": 3.7190709114074707,
+  "n_patches": 1770,
+  "share_still_water_12jul": 0.6449872474004317,
+  "median_dVV_12jul_vs_pre": -4.869527816772461,
+  "km2_never_water_land": 3.0178771018981934,
+  "km2_transient": 2.172525644302368
+}

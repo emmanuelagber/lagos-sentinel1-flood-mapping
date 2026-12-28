@@ -1,0 +1,4 @@
+group,pixels,median_dVV_db,share_dVV_below_-3db,share_dVV_above_+3db
+built-up within 1 km of reported locations,601058,0.8942,0.0109,0.1236
+built-up elsewhere in analysis domain,8130842,0.8111,0.0167,0.1256
+"non-built, non-water land",18567559,-0.1131,0.031,0.0239

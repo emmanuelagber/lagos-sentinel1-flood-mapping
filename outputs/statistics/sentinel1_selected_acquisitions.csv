@@ -1,0 +1,4 @@
+role,product_id,acquired_utc,acquired_wat,platform,orbit_state,relative_orbit,absolute_orbit,instrument_mode,polarizations,aoi_coverage_frac,days_from_post
+pre-event,S1D_IW_GRDH_1SDV_20260618T052918_20260618T052940_003286_005C0A,2026-06-18 05:29:29.663117,2026-06-18 06:29:29.663117,sentinel-1d,descending,95,3286,IW,"VV,VH",0.913,-13
+post-event (documented flood day),S1D_IW_GRDH_1SDV_20260630T052917_20260630T052946_003461_0061CA,2026-06-30 05:29:31.919354,2026-06-30 06:29:31.919354,sentinel-1d,descending,95,3461,IW,"VV,VH",0.913,0
+recession,S1D_IW_GRDH_1SDV_20260712T052918_20260712T052947_003636_0067B4,2026-07-12 05:29:32.646287,2026-07-12 06:29:32.646287,sentinel-1d,descending,95,3636,IW,"VV,VH",0.913,12

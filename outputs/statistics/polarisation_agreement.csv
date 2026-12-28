@@ -1,0 +1,7 @@
+,0
+VV map km2,6.12
+VH map km2,4.841
+both km2,2.464
+either km2,8.497
+Jaccard (IoU) VV vs VH,0.29
+share of VV map confirmed by VH,0.403

@@ -1,0 +1,29 @@
+# Large/derived data are reproducible from the scripts and are not versioned
+data/raw/*
+data/intermediate/*
+data/processed/*.tif
+!data/**/.gitkeep
+# keep small vector outputs and the reference table
+!data/processed/flood_extent_20260630.gpkg
+!data/reference/
+*.part
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+*.pyc
+.venv/
+.env
+*.aux.xml
+# report build intermediates
+reports/_img/
+reports/*.html
+# OSMnx / HTTP cache
+cache/
+# small key flood rasters are versioned (< 0.5 MB each)
+!data/processed/flood_extent_20260630.tif
+!data/processed/flood_extent_high_confidence_vv_vh.tif
+!data/processed/flood_detection_frequency.tif
+!data/processed/flood_persistence_20260712.tif
+!data/processed/flood_attribution.tif
+!data/processed/flood_variant_baseline_20260623.tif
+!data/processed/flood_variant_baseline_dry_median.tif

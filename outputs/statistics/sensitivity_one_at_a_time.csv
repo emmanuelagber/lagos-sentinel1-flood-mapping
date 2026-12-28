@@ -1,0 +1,16 @@
+factor,setting,km2,jaccard_with_primary,share_of_alt_in_primary,share_of_primary_in_alt,change_vs_primary_pct
+primary configuration,as above,6.12,,,,0.0
+minimum mapping unit,1 px (100 m2),7.715,0.793,0.793,1.0,26.069
+minimum mapping unit,25 px (2500 m2),4.517,0.738,1.0,0.738,-26.192
+minimum mapping unit,100 px (10000 m2),2.46,0.402,1.0,0.402,-59.803
+slope mask,<= 2.0 deg,4.81,0.786,1.0,0.786,-21.396
+slope mask,<= 10.0 deg,6.616,0.925,0.925,1.0,8.113
+slope mask,none,6.72,0.911,0.911,1.0,9.813
+reference-water definition,JRC occurrence >= 50% or WorldCover water,5.608,0.916,1.0,0.916,-8.351
+reference-water definition,JRC occurrence >= 95% or WorldCover water,6.275,0.975,0.975,1.0,2.536
+reference-water definition,JRC occurrence >= 80% only (iteration 1),10.93,0.56,0.56,1.0,78.601
+reference-water definition,none,21.022,0.291,0.291,1.0,243.531
+water threshold,single common threshold (post Otsu applied to both dates),5.964,0.975,1.0,0.975,-2.542
+speckle filter,"none (raw; T_post=-12.6, T_pre=-12.6 dB)",7.298,0.581,0.675,0.805,19.261
+pre-event baseline,dry-season median Dec 2025-Feb 2026 (T=-12.7 dB),14.207,0.098,0.128,0.297,132.156
+pre-event baseline,23 June 2026 Sentinel-1A (T=-12.4 dB),5.728,0.206,0.353,0.331,-6.406

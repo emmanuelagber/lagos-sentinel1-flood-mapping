@@ -1,0 +1,7 @@
+variable,group,n,mean,std,p05,p25,median,p75,p95,prob_inundated_lower
+elevation_m,inundated,61164,2.916,4.122,0.0,0.0,0.5,5.014,11.346,0.837
+elevation_m,not inundated,27177006,12.278,11.612,1.3,4.611,8.345,14.7,38.968,0.837
+slope_deg,inundated,61164,0.946,1.203,0.0,0.0,0.442,1.564,3.576,0.781
+slope_deg,not inundated,27177006,2.646,2.312,0.287,1.038,1.995,3.547,7.262,0.781
+distance_to_perm_water_m,inundated,61164,413.865,712.004,10.0,31.623,94.34,444.185,2003.397,0.848
+distance_to_perm_water_m,not inundated,27177006,2410.498,2605.214,80.623,540.37,1401.214,3431.108,8215.717,0.848
