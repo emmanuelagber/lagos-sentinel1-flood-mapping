@@ -5,7 +5,7 @@
 **Oryina Emmanuel Agber**, Lagos, Nigeria<br>
 Research interests: Geospatial Development, Earth Observation, Remote Sensing, Environmental Monitoring and Geospatial AI
 
-Version 1.1.0, 28 December 2026. Independent research project; this report has **not** been peer-reviewed.
+Version 1.2.0, 29 December 2026. Independent research project; this report has **not** been peer-reviewed or independently scientifically validated.
 
 > **Revision note (v1.1.0).** This version corrects the following points in v1.0.0, following an independent technical audit:
 > * The "0.5 h from the flood peak" timing was removed. It came from an assumed peak hour.
@@ -17,6 +17,14 @@ Version 1.1.0, 28 December 2026. Independent research project; this report has *
 > * Reproducibility claims are limited to what was actually demonstrated.
 >
 > The flood map, its area and the population figures are unchanged.
+>
+> **Revision note (v1.2.0).** This version changes no result, data set or method. It covers the following:
+> * More robust data retrieval code (retries, resumable downloads, scene accounting; §18.2).
+> * Updated test counts (§13.6) and an evidence-based reproducibility status, including a fresh-clone pipeline run with partly cached inputs (§18.4).
+> * Corrections against the repository outputs: road-class ranking and LGA ordering (§12.5), and the validity of signed URLs (§18.3).
+> * Consistent spatial-overlap wording.
+> * A verified reference list: two previously unused references are now cited; the author list of Ndujihe et al. (2026) is complete; the Copernicus DEM entry follows its DOI record; and sources were added for the flood-frequency statement, the Sentinel-1D launch date and the WorldCover accuracy.
+> * Maps 07–09 renumbered so that maps appear in order, with clearer terminology, legends and text size in Maps 06–09, Figure 11 and Figure 17.
 
 ---
 
@@ -33,7 +41,7 @@ Within the 3,433 km² of Lagos State covered by the swath (91.2 %), the method m
 The mapped extent spatially coincided with:
 * 1,139 people (areal-weighted; 190–10,555 depending on the aggregation rule; WorldPop 2025 model);
 * 109 building footprints, ranging from 92 to 165 if the flood edges shift by 20 m and rising to 370 with a 20 m buffer;
-* 4.8 km of OSM road, with a corresponding range of 2.3–5.4 km and 16.7 km.
+* 4.8 km of OSM road, ranging from 2.35 to 5.39 km under the same 20 m shifts and rising to 16.7 km with a 20 m buffer.
 
 These are spatial overlaps, not confirmed impacts. No contemporaneous independent flood reference exists, so flood-map accuracy is not quantified.
 
@@ -45,9 +53,9 @@ Almost no new open water was mapped near the urban locations named in press repo
 
 ## 2. Introduction
 
-Floods are the most frequent natural hazard worldwide. Satellite observations indicate that the share of the global population exposed to floods grew between 2000 and 2015 (Tellman et al., 2021). Exposure is rising fastest in low-lying, rapidly urbanising coastal cities, where rainfall extremes, tidal and lagoon water levels, land reclamation, informal settlement and insufficient drainage interact. Lagos, Nigeria, combines all of these factors. It is built around the Lagos Lagoon and Lekki Lagoon, on barrier islands and reclaimed wetlands, and much of the state lies only a few metres above sea level. The vulnerability of poor coastal communities in Lagos to recurrent flooding is well documented (Adelekan, 2010).
+Floods are the most common type of disaster recorded worldwide, accounting for 44 % of the disaster events recorded in 2000–2019 (Centre for Research on the Epidemiology of Disasters & United Nations Office for Disaster Risk Reduction [CRED & UNDRR], 2020). Satellite observations indicate that the share of the global population exposed to floods grew between 2000 and 2015 (Tellman et al., 2021). Exposure is a particular concern in low-lying, rapidly urbanising coastal cities, where rainfall extremes, tidal and lagoon water levels, land reclamation, informal settlement and insufficient drainage interact. Lagos, Nigeria, combines all of these factors. It is built around the Lagos Lagoon and Lekki Lagoon, on barrier islands and reclaimed wetlands, and much of the state lies only a few metres above sea level. The vulnerability of poor coastal communities in Lagos to recurrent flooding is well documented (Adelekan, 2010).
 
-Event-specific flood maps support emergency response, damage estimation, drainage planning and model calibration. Field observation is incomplete. Optical satellites are usually blinded by the cloud cover that accompanies tropical rainfall. Synthetic aperture radar operates through cloud, day and night. Calm open water reflects the radar pulse away from the sensor and appears dark, so flooded open land can be separated from dry land (Schumann & Moller, 2015). The Copernicus Sentinel-1 mission (Torres et al., 2012) provides free C-band SAR imagery with a nominal 12-day repeat per satellite. Sentinel-1D, launched in 2025, restored a dense acquisition pattern over West Africa.
+Event-specific flood maps support emergency response, damage estimation, drainage planning and model calibration. Field observation is incomplete. Optical satellites are usually blinded by the cloud cover that accompanies tropical rainfall. Synthetic aperture radar operates through cloud, day and night. Calm open water reflects the radar pulse away from the sensor and appears dark, so flooded open land can be separated from dry land (Schumann & Moller, 2015). The Copernicus Sentinel-1 mission (Torres et al., 2012) provides free C-band SAR imagery with a nominal 12-day repeat per satellite. Sentinel-1D, launched on 4 November 2025 (European Space Agency, 2025), acquired the three same-geometry images used as the primary pre-, post- and recession images in this study.
 
 This project builds a transparent SAR surface-water change-detection workflow for Lagos and applies it to a real, documented event. It aims to be explicit about what a single radar snapshot can and cannot show in a dense, wet, coastal city. It is a retrospective research exercise, **not** an operational flood-warning or flood-risk product.
 
@@ -126,8 +134,8 @@ All data are open. Versions, licences and access details are in [`data_sources.m
 |---|---|---|
 | Sentinel-1 RTC γ⁰, provider-processed from IW GRD (Microsoft Planetary Computer, collection `sentinel-1-rtc`), accessed remotely | items in Table 2 | Surface-water change detection |
 | geoBoundaries gbOpen Nigeria ADM1/ADM2 (Runfola et al., 2020) | `NGA-ADM1-27671186`, `NGA-ADM2-84004449`; GRID3, 2022 | Study area, LGA statistics |
-| Copernicus DEM GLO-30 (European Space Agency, 2021) | 2021 release | Slope mask, terrain analysis |
-| JRC Global Surface Water (Pekel et al., 2016) | **v1.3 (1984–2020)**, tile `0E_10Nv1_3_2020` | Reference water, historical water frequency |
+| Copernicus DEM GLO-30 (European Space Agency & Airbus, 2022) | GLO-30 tiles as served by Planetary Computer (`cop-dem-glo-30`) | Slope mask, terrain analysis |
+| JRC Global Surface Water (Pekel et al., 2016; the provider's recommended citation for v1.3) | **v1.3 (1984–2020)**, tile `0E_10Nv1_3_2020` | Reference water, historical water frequency |
 | ESA WorldCover (Zanaga et al., 2022) | 2021 v200 | Reference water (class 80), land cover |
 | WorldPop Global2 constrained population (WorldPop, 2025) | R2025A, 2025 | Population exposure |
 | Microsoft Global ML Building Footprints (Microsoft, n.d.) | as served 28 Dec 2026 | Building exposure |
@@ -139,7 +147,7 @@ All data are open. Versions, licences and access details are in [`data_sources.m
 
 ### 6.2 Sentinel-1 provenance
 
-The Sentinel-1 data are the **RTC γ⁰ product of Microsoft Planetary Computer**. The provider derived it from Copernicus Sentinel-1 IW GRD scenes, carrying out thermal and border noise removal, calibration, radiometric terrain flattening and orthorectification. This study queried the STAC catalogue anonymously and streamed the cloud-optimised GeoTIFFs over HTTPS onto the analysis grid. It cached the pixels locally as float32 GeoTIFFs and did not download or process any original GRD product.
+The Sentinel-1 data are the **RTC γ⁰ product of Microsoft Planetary Computer** (Microsoft Open Source et al., 2022). The provider derived it from Copernicus Sentinel-1 IW GRD scenes, carrying out thermal and border noise removal, calibration, radiometric terrain flattening and orthorectification. This study queried the STAC catalogue anonymously and streamed the cloud-optimised GeoTIFFs over HTTPS onto the analysis grid. It cached the pixels locally as float32 GeoTIFFs and did not download or process any original GRD product.
 
 A re-check on 28 December 2026 compared the cached files with the remote source in three 512 × 512 windows per raster. Every compared pixel was identical, for all nine cached rasters (`provenance_verification.csv`). Google Earth Engine was **not** used. The script in `gee/` is an optional alternative that was never executed. The full provenance record, including the execution history of each cached file, is in [`data_provenance.md`](data_provenance.md).
 
@@ -210,11 +218,11 @@ The `sentinel-1-rtc` collection is derived from Level-1 GRD by the data provider
 
 1. **Validity masking.** Pixels with γ⁰ ≤ 0, NoData (−32768) or NaN were masked.
 2. **Speckle filtering.** A Lee (1980) filter (5 × 5 window, multiplicative noise model) was applied to linear power.
-   * The weight is W = clip(1 − C_u²/C_i², 0, 1), with C_u² = 1/ENL, and ENL = 4.4 was taken from the product metadata.
+   * The weight is W = clip(1 − C_u²/C_i², 0, 1), where C_i is the coefficient of variation (standard deviation divided by mean) in the local window, C_u² = 1/ENL, and ENL = 4.4 was taken from the product metadata.
    * The empirical ENL over homogeneous windows had a median of 1.6 (95th percentile 6.35). The metadata value is therefore nominal, and Lagos scenes are heterogeneous.
    * Filtering was done in the linear domain because averaging in dB biases the mean.
    * Images were processed in 512-row overlapping strips; a unit test confirms the result is identical to whole-image filtering.
-3. **Conversion to decibels:** σ_dB = 10·log₁₀(γ⁰).
+3. **Conversion to decibels:** γ⁰_dB = 10·log₁₀(γ⁰).
 4. **Change image:** ΔVV = VV_post,dB − VV_pre,dB, the log-ratio of linear powers.
 
 Filtering reduced the standard deviation of state-wide VV by about 0.2–0.3 dB (Table 4) and visibly reduced speckle while preserving edges (Figure 3). Removing the filter changes the mapped area by +19 % (§13.3).
@@ -445,31 +453,31 @@ The detected water is a **peri-urban and wetland-margin pattern**: around Lekki 
 | Flood-map definition | km² | Population, areal-weighted (majority – any overlap) | Buildings intersecting | Road km |
 |---|---|---|---|---|
 | primary map | 6.12 | 1,139 (190 – 10,555) | 109 | 4.81 |
-| stable core (>= 15 of 20 threshold configurations) | 3.72 | 440 (123 – 3,878) | 37 | 1.05 |
+| stable core (≥ 15 of 20 threshold configurations) | 3.72 | 440 (123 – 3,878) | 37 | 1.05 |
 | high-confidence VV and VH | 2.46 | 269 (64 – 2,801) | 13 | 0.49 |
 | 23 June 2026 Sentinel-1A baseline | 5.73 | 1,173 (158 – 11,702) | 82 | 1.52 |
 | dry-season median baseline | 14.21 | 2,047 (603 – 14,255) | 143 | 1.74 |
 
 *Table 11b. Definitional sensitivity of exposure (`exposure_sensitivity.csv`). The alternative-baseline maps use their own valid-pixel domain. The two baselines give similar areas but place water differently, so the building and road counts differ markedly (82 vs 109 buildings; 1.5 vs 4.8 km of road).*
 
-Exposure is concentrated in Ibeju-Lekki: 272 people (central), 42 buildings and 4.01 km of road. Next come Lagos Mainland (211 people, 21 buildings), Epe (102 people) and Ikorodu (119 people). Named roads crossing mapped water include:
+The spatial overlap is concentrated in Ibeju-Lekki: 272 modelled people (central estimate), 42 buildings and 4.01 km of road (`exposure_by_lga.csv`). By modelled population, Lagos Mainland follows (211 people, 21 buildings), then Ikorodu (119) and Epe (102). Named roads crossing mapped water include (`road_exposure_top_named.csv`):
 * Eleko Beach Road, 1.69 km (primary);
-* Lagos Coastal Highway, 0.31 km;
-* Lekki Free Trade Zone Road, 0.10 km;
+* Lagos Coastal Highway, 0.31 km (motorway/trunk);
+* Lekki Free Trade Zone Road, 0.10 km (secondary);
 * Lekki–Epe Expressway, 0.09 km.
 
-By class, primary roads had the largest overlap (1.69 of 594 km), followed by motorway/trunk roads (0.43 of 643 km).
+By class (`road_exposure.csv`), local roads (residential, service and unclassified) had the largest overlap (2.28 of 14,539 km), followed by primary roads (1.69 of 594 km) and motorway/trunk roads (0.43 of 643 km).
 
 **Reading these figures.**
 * **Population.** The spread between estimators is almost two orders of magnitude. With small, fragmented patches inside 92 m cells, the estimate depends heavily on the aggregation rule.
-* **Buildings and roads.** These change by a factor of two to three for edge changes of only one or two pixels. A 10 m buffer nearly doubles both counts.
+* **Buildings and roads.** Shifting the edges by 20 m (two pixels) changes them by a factor of about two (92–165 buildings; 2.35–5.39 km). A 10 m buffer nearly doubles the building count (204) and more than doubles the road length (10.89 km), and a 20 m buffer more than triples both.
 * **Interpretation.** These are indications of order of magnitude, conditional on the mapped water. They are **not** counts of people affected or assets damaged, and they say nothing about the urban flooding that the method did not map.
 
 ![Map 06](../outputs/maps/map06_infrastructure_exposure.png)
-*Figure 9 (Map 06). Mapped new open water overlaid on built-up land, OSM roads and building footprints. Inset: Ibeju-Lekki coastal corridor at 10 m.*
+*Figure 9 (Map 06). Detected new open water overlaid on built-up land, OSM roads and building footprints (spatial overlap, not confirmed impact). Inset: Ibeju-Lekki coastal corridor at 10 m.*
 
-![Map 09](../outputs/maps/map09_population_exposure.png)
-*Figure 10 (Map 09). WorldPop 2025 population density and modelled population coinciding with mapped water (areal-weighted), aggregated to about 1 km cells.*
+![Map 07](../outputs/maps/map07_population_overlap.png)
+*Figure 10 (Map 07). WorldPop 2025 population density and the modelled population overlapping the detected new open water (areal-weighted), summed on cells of about 1 km. Spatial overlap only, not people affected.*
 
 ### 12.6 Terrain and proximity (RQ4)
 
@@ -486,11 +494,11 @@ By class, primary roads had the largest overlap (1.69 of 594 km), followed by mo
 ![Terrain](../outputs/figures/terrain_relationships.png)
 *Figure 11. (a) Elevation distributions of mapped and non-mapped land; (b) mapped share by elevation band; (c) mapped share by distance to permanent water.*
 
-![Map 07](../outputs/maps/map07_elevation.png)
-*Figure 12 (Map 07). Copernicus DEM GLO-30 elevation with mapped water outlined.*
+![Map 08](../outputs/maps/map08_elevation.png)
+*Figure 12 (Map 08). Copernicus DEM GLO-30 elevation with the detected new open water outlined.*
 
-![Map 08](../outputs/maps/map08_slope.png)
-*Figure 13 (Map 08). Slope (Horn method) with mapped water outlined.*
+![Map 09](../outputs/maps/map09_slope.png)
+*Figure 13 (Map 09). Slope (Horn method) with the detected new open water outlined.*
 
 ## 13. Validation and uncertainty
 
@@ -531,20 +539,20 @@ The drop in post-event VV recall (0.889) shows that about 11 % of permanent wate
 
 | Factor | Setting | km² | Change vs primary | Jaccard J | Share of A in P | Share of P in A |
 |---|---|---|---|---|---|---|
-| Minimum patch size | 1 px (100 m2) | 7.71 | +26 % | 0.79 | 0.79 | 1.00 |
-| Minimum patch size | 25 px (2500 m2) | 4.52 | -26 % | 0.74 | 1.00 | 0.74 |
-| Minimum patch size | 100 px (10000 m2) | 2.46 | -60 % | 0.40 | 1.00 | 0.40 |
-| Slope mask | <= 2.0 deg | 4.81 | -21 % | 0.79 | 1.00 | 0.79 |
-| Slope mask | <= 10.0 deg | 6.62 | +8 % | 0.93 | 0.93 | 1.00 |
+| Minimum patch size | 1 px (100 m²) | 7.71 | +26 % | 0.79 | 0.79 | 1.00 |
+| Minimum patch size | 25 px (2,500 m²) | 4.52 | −26 % | 0.74 | 1.00 | 0.74 |
+| Minimum patch size | 100 px (10,000 m²) | 2.46 | −60 % | 0.40 | 1.00 | 0.40 |
+| Slope mask | ≤ 2° | 4.81 | −21 % | 0.79 | 1.00 | 0.79 |
+| Slope mask | ≤ 10° | 6.62 | +8 % | 0.93 | 0.93 | 1.00 |
 | Slope mask | none | 6.72 | +10 % | 0.91 | 0.91 | 1.00 |
-| Reference water | JRC >= 50% or WorldCover water | 5.61 | -8 % | 0.92 | 1.00 | 0.92 |
-| Reference water | JRC >= 95% or WorldCover water | 6.28 | +3 % | 0.97 | 0.97 | 1.00 |
-| Reference water | JRC >= 80% only (iteration 1) | 10.93 | +79 % | 0.56 | 0.56 | 1.00 |
+| Reference water | JRC ≥ 50 % or WorldCover water | 5.61 | −8 % | 0.92 | 1.00 | 0.92 |
+| Reference water | JRC ≥ 95 % or WorldCover water | 6.28 | +3 % | 0.97 | 0.97 | 1.00 |
+| Reference water | JRC ≥ 80 % only (iteration 1) | 10.93 | +79 % | 0.56 | 0.56 | 1.00 |
 | Reference water | none | 21.02 | +244 % | 0.29 | 0.29 | 1.00 |
-| Water threshold | single common threshold (post Otsu applied to both dates) | 5.96 | -3 % | 0.97 | 1.00 | 0.97 |
+| Water threshold | single common threshold (post Otsu applied to both dates) | 5.96 | −3 % | 0.97 | 1.00 | 0.97 |
 | Speckle filter | none (raw γ⁰; own thresholds) | 7.30 | +19 % | 0.58 | 0.68 | 0.81 |
-| **Pre-event baseline** | **dry-season median Dec 2025-Feb 2026** | **14.21** | +132 % | **0.10** | 0.13 | 0.30 |
-| **Pre-event baseline** | **23 June 2026 Sentinel-1A** | **5.73** | -6 % | **0.21** | 0.35 | 0.33 |
+| **Pre-event baseline** | **dry-season median Dec 2025 – Feb 2026** | **14.21** | +132 % | **0.10** | 0.13 | 0.30 |
+| **Pre-event baseline** | **23 June 2026 Sentinel-1A** | **5.73** | −6 % | **0.21** | 0.35 | 0.33 |
 
 *Table 14. One-at-a-time sensitivity (`sensitivity_one_at_a_time.csv`). v1.0.0 labelled the share of P in A as "the share of the alternative map that is also in the primary map"; that caption was wrong and is corrected here.*
 
@@ -572,7 +580,7 @@ The total is therefore more robust in order of magnitude than in the location of
 
 ### 13.4 Plausibility against press-reported locations
 
-Twenty-three locations named in the press were geocoded with OSM Nominatim. For each, the share of analysed land mapped as new water within 1 km and 2 km was computed (Figure 17).
+Twenty-three locations named as flooded in the three press reports of 1 July 2026 (Agbo, 2026; Ndujihe et al., 2026; Vanguard, 2026) were geocoded with OSM Nominatim. "Lekki", which the reports name without further detail, was geocoded as Lekki Phase 1. For each, the share of analysed land mapped as new water within 1 km and 2 km was computed (Figure 17).
 * **Within 1 km.** Almost all reported urban locations have **0 %** mapped water.
 * **Within 2 km.** Only Oworonsoki (on the Lagos Lagoon shore) exceeds the state-wide mean, by a factor of 1.42.
 
@@ -586,7 +594,7 @@ Twenty-three locations named in the press were geocoded with OSM Nominatim. For 
 A diagnostic of built-up pixels (`builtup_backscatter_change_diagnostic.csv`) found no difference in backscatter change between built-up land within 1 km of the reported locations and built-up land elsewhere: median ΔVV +0.89 dB versus +0.81 dB. Only 0.25 % of built-up pixels fell below the post-event water threshold at all. The radar therefore registered no systematic darkening where flooding was reported. That is consistent with explanation 1 but does not prove it.
 
 ![Plausibility](../outputs/figures/plausibility_reported_locations.png)
-*Figure 17. Share of analysed land mapped as new water around press-reported flood locations.*
+*Figure 17. Share of analysed land mapped as new open water within 2 km of each location named as flooded in the press reports of 1 July 2026 (Agbo, 2026; Ndujihe et al., 2026; Vanguard, 2026). Bar colour shows the built-up share within 1 km; the dashed line is the state-wide mean.*
 
 ### 13.5 Uncertainty register
 
@@ -601,19 +609,29 @@ Rain and wind at the overpass are rated medium-high. Pre-event wetness, flooded 
 
 ### 13.6 What the software tests do and do not show
 
-The repository contains 24 automated unit tests (`tests/test_core.py`, run with `pytest`). They check that the code does what it is meant to do **on small synthetic arrays**, for example:
-* that dB conversion round-trips;
-* that the Lee filter preserves the mean and edges;
-* that split-based Otsu recovers the threshold of a synthetic bimodal scene;
-* that the change rule, minimum patch filter, area correction, exposure estimators and polygonisation behave as specified.
+The repository contains 57 automated unit tests, run with `pytest`, in two groups.
 
-**They are software tests. They are not validation of the flood map**, and they contain no Lagos data. The scientific evidence for the map is limited to:
+* **Core tests (24, `tests/test_core.py`).** These check the numerical functions **on small synthetic arrays**, for example:
+  * that dB conversion round-trips;
+  * that the Lee filter preserves the mean and edges;
+  * that split-based Otsu recovers the threshold of a synthetic bimodal scene;
+  * that the change rule, minimum patch filter, area correction, exposure estimators and polygonisation behave as specified.
+* **Retrieval and failure-handling tests (33, `tests/test_retrieval.py`).** These use **simulated faults**, such as HTTP errors, truncated downloads, corrupt files, stubbed remote reads and a missing scene. They check:
+  * bounded retries with backoff and fresh URL resolution;
+  * resumable, verified downloads;
+  * that no partial output is left after a failure;
+  * that a missing or failed scene stops the composite instead of being skipped;
+  * that signed-URL tokens are removed from logs.
+
+  They use a local test server and no real network.
+
+**Both groups are software tests. They are not validation of the flood map**, and they contain no Lagos data. The scientific evidence for the map is limited to:
 * the classifier test on stable surfaces (§13.2);
 * the sensitivity and consistency analyses (§13.3);
 * the plausibility check (§13.4).
 
 ![Map 10](../outputs/maps/map10_final_composite.png)
-*Figure 18 (Map 10). Summary composite: (a) mapped new water coloured by detection frequency across the 20 threshold configurations; (b) top 10 LGAs by mapped area; (c) pre-event land cover of mapped pixels; (d) exposure and evidence summary with positional ranges.*
+*Figure 18 (Map 10). Summary composite: (a) mapped new water coloured by detection frequency across the 20 threshold configurations; (b) top 10 LGAs by mapped area; (c) pre-event land cover of mapped pixels; (d) spatial-overlap and evidence summary with positional ranges.*
 
 ## 14. Discussion
 
@@ -624,8 +642,8 @@ The repository contains 24 automated unit tests (`tests/test_core.py`, run with 
 **RQ2 (distribution).** Detected water is peri-urban and wetland-margin (Epe, Ibeju-Lekki, Ikorodu), and its land-cover profile is dominated by herbaceous wetland. This matches expectations for ponding and rising water on undeveloped low land, and for where SAR can detect open water.
 
 **RQ3 (exposure).**
-* **Size.** The exposure associated with the mapped water is small: about a thousand modelled people (central estimate), on the order of a hundred buildings and a few kilometres of road. The building and road counts vary by a factor of two to three with one- or two-pixel edge changes.
-* **Location.** The fastest-developing corridor, Lekki–Ibeju-Lekki with its Free Trade Zone and coastal highway, accounts for most of the exposure. This is a relevant planning signal, because development is advancing into low-lying land where the radar detected new water.
+* **Size.** The spatial overlap with the mapped water is small: about a thousand modelled people (central estimate), on the order of a hundred buildings and a few kilometres of road. The building and road counts vary by a factor of about two under 20 m edge shifts and by more with outward buffers (Table 11).
+* **Location.** The fastest-developing corridor, Lekki–Ibeju-Lekki with its Free Trade Zone and coastal highway, accounts for most of the overlap with buildings and roads. This is a relevant planning signal, because development is advancing into low-lying land where the radar detected new water.
 * **Interpretation.** These spatial overlaps **must not be read as evidence that the June 2026 flood had small impacts**. They are conditional on what the method mapped, and the urban flooding that caused most reported disruption was not mapped.
 
 **RQ4 (terrain).** Low elevation, low slope and proximity to permanent water are each strongly associated with detected water (A = 0.78–0.85). These associations agree with the hydrology of a lagoon-fringed coastal plain. However, the method and the DEM both favour such locations, so the associations cannot be read as susceptibility coefficients.
@@ -654,9 +672,9 @@ The full discussion is in [`limitations.md`](limitations.md). In summary:
 7. **Exposure.** These are spatial overlaps, not confirmed impacts. Building and road counts are sensitive to 10–20 m edge changes. Population figures rest on a model and on a uniform-distribution assumption.
 8. **Ancillary data.**
    * The DEM is a surface model with metre-scale error.
-   * JRC GSW v1.3 ends in 2020, and WorldCover is from 2021 (about 77 % global accuracy).
+   * JRC GSW v1.3 ends in 2020 and has since been superseded by v1.4. WorldCover is from 2021; its producer reports an overall accuracy of 76.7 % for v200 (European Space Agency, n.d.).
    * WorldPop is a modelled estimate.
-   * Building footprints and OSM are incomplete, especially for informal settlements.
+   * Building footprints and OSM are incomplete, especially for informal settlements; the completeness of volunteered OSM data varies from place to place (Haklay, 2010).
 9. **Data provenance.** The analysis relies on the provider's RTC processing of GRD, which was not reproduced. Reproduction depends on Planetary Computer continuing to serve the same items.
 10. **Scope.** This is a single-event, retrospective study of detected surface-water change. It is not a hazard, risk or probability model and **not an operational warning system**.
 
@@ -664,7 +682,7 @@ The full discussion is in [`limitations.md`](limitations.md). In summary:
 
 An open-source Sentinel-1 change-detection workflow was built and applied to the 28 June – 1 July 2026 Lagos flood, using provider-processed RTC γ⁰ imagery accessed remotely from Microsoft Planetary Computer. The study used a same-sensor image acquired on the documented main flood day and a documented, sensitivity-tested rule.
 * **Detected water.** 6.1 km² of new open surface water (threshold range 3.2–9.6 km²; stable core 3.7 km²), mainly on low-lying wetland and peri-urban land in Epe, Ibeju-Lekki and Ikorodu.
-* **Exposure.** The mapped water spatially coincided with about 1,100 modelled people (190–10,600 depending on the estimator), 109 building footprints (92–165 under 20 m shifts) and 4.8 km of road (2.3–5.4 km), concentrated in the Lekki–Ibeju-Lekki growth corridor. These are overlaps, not confirmed impacts.
+* **Exposure.** The mapped water spatially coincided with about 1,100 modelled people (190–10,600 depending on the estimator), 109 building footprints (92–165 under 20 m shifts) and 4.8 km of road (2.35–5.39 km under the same shifts), concentrated in the Lekki–Ibeju-Lekki growth corridor. These are overlaps, not confirmed impacts.
 * **Uncertainty.** The baseline image dominates the uncertainty in location: the 23 June baseline agrees with the primary map at J = 0.21.
 * **Urban core.** Little or no new open water was detected near the urban locations where flooding was reported. This is recorded as an observation consistent with known limits of C-band SAR, without proof of cause.
 
@@ -680,6 +698,8 @@ Ashman, K. A., Bird, C. M., & Zepf, S. E. (1994). Detecting bimodality in astron
 
 Boeing, G. (2017). OSMnx: New methods for acquiring, constructing, analyzing, and visualizing complex street networks. *Computers, Environment and Urban Systems, 65*, 126–139. https://doi.org/10.1016/j.compenvurbsys.2017.05.004
 
+Centre for Research on the Epidemiology of Disasters & United Nations Office for Disaster Risk Reduction. (2020). *The human cost of disasters: An overview of the last 20 years (2000–2019)*. UNDRR. https://www.undrr.org/publication/human-cost-disasters-overview-last-20-years-2000-2019
+
 Chini, M., Hostache, R., Giustarini, L., & Matgen, P. (2017). A hierarchical split-based approach for parametric thresholding of SAR images: Flood inundation as a test case. *IEEE Transactions on Geoscience and Remote Sensing, 55*(12), 6975–6988. https://doi.org/10.1109/TGRS.2017.2737664
 
 Chini, M., Pelich, R., Pulvirenti, L., Pierdicca, N., Hostache, R., & Matgen, P. (2019). Sentinel-1 InSAR coherence to detect floodwater in urban areas: Houston and Hurricane Harvey as a test case. *Remote Sensing, 11*(2), 107. https://doi.org/10.3390/rs11020107
@@ -688,7 +708,11 @@ Clement, M. A., Kilsby, C. G., & Moore, P. (2018). Multi-temporal synthetic aper
 
 Danklmayer, A., Döring, B. J., Schwerdt, M., & Chandra, M. (2009). Assessment of atmospheric propagation effects in SAR images. *IEEE Transactions on Geoscience and Remote Sensing, 47*(10), 3507–3518. https://doi.org/10.1109/TGRS.2009.2022271
 
-European Space Agency. (2021). *Copernicus DEM: Global and European digital elevation model (COP-DEM)* [Data set]. https://doi.org/10.5270/ESA-c5d3d65
+European Space Agency. (n.d.). *ESA WorldCover: Data access* [Web page]. Retrieved December 29, 2026, from https://esa-worldcover.org/en/data-access
+
+European Space Agency. (2025, December 5). *ESOC shines with Sentinel-1D operations*. https://esa.int/Enabling_Support/Operations/Ground_Systems_Engineering/ESOC_celebrates_progress_in_operational_excellence_with_Sentinel-1D
+
+European Space Agency, & Airbus. (2022). *Copernicus DEM* [Data set]. European Space Agency. https://doi.org/10.5270/ESA-c5d3d65
 
 Haklay, M. (2010). How good is volunteered geographical information? A comparative study of OpenStreetMap and Ordnance Survey datasets. *Environment and Planning B: Planning and Design, 37*(4), 682–703. https://doi.org/10.1068/b35097
 
@@ -704,7 +728,7 @@ Microsoft. (n.d.). *Global ML Building Footprints* [Data set]. Retrieved Decembe
 
 Microsoft Open Source, McFarland, M., Emanuele, R., Morris, D., & Augspurger, T. (2022). *microsoft/PlanetaryComputer: October 2022* (Version 2022.10.28) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.7261897
 
-Ndujihe, C., et al. (2026, July 1). Lagos submerged as floods sack homes, paralyse traffic, halts businesses. *Vanguard* (via AllAfrica). https://allafrica.com/stories/202607010113.html
+Ndujihe, C., Akoni, O., Sessou, E., & Onodjae, E. (2026, July 1). Lagos submerged as floods sack homes, paralyse traffic, halts businesses. *Vanguard* (via AllAfrica). https://allafrica.com/stories/202607010113.html
 
 OpenStreetMap contributors. (2026). *OpenStreetMap* [Data set; Overpass API extract, December 28, 2026]. https://www.openstreetmap.org
 
@@ -750,7 +774,8 @@ No machine learning is used. The problem is well served by physically interpreta
 | Path | Content |
 |---|---|
 | `src/config.py` | All dates, parameters, paths and CRSs |
-| `src/data_acquisition.py` | STAC search, metadata tables, raster loading, boundary/WorldPop/buildings/OSM download |
+| `src/data_acquisition.py` | STAC search, metadata tables, raster loading, per-scene dry-season crops and median, boundary/WorldPop/buildings/OSM download |
+| `src/retrieval.py` | Bounded retries with backoff, fresh URL resolution, resumable verified downloads, atomic outputs, scene accounting, redaction of signed URLs |
 | `src/preprocessing.py` | dB conversion, Lee filter, ENL estimation, change image |
 | `src/flood_detection.py` | Otsu, Ashman's D, split-based Otsu, change-detection rule, MMU, confusion metrics, attribution |
 | `src/exposure_analysis.py` | Pixel-area correction, polygonisation (with geometry repair), population/building/road exposure, zonal summaries |
@@ -758,7 +783,7 @@ No machine learning is used. The problem is well served by physically interpreta
 | `src/visualisation.py` | Cartographic layout (scale bar, north arrow, graticule, legends, credits) |
 | `scripts/fetch_sentinel1.py`, `fetch_ancillary.py` | Remote data access and local caching |
 | `scripts/verify_provenance.py` | Re-queries STAC and compares cached rasters with the remote COGs |
-| `scripts/run_all.py` | Pipeline driver (not yet run end to end in one pass, see §18.4) |
+| `scripts/run_all.py` | Pipeline driver; completed in a fresh-clone working copy with partly cached inputs (§18.4) |
 | `notebooks/01–05` | Executed analysis notebooks (generated from `notebooks/src/*.py`) |
 | `tests/test_core.py`, `tests/test_retrieval.py` | 57 software unit tests (24 core on synthetic data; 33 retrieval/failure handling with simulated faults) |
 | `gee/flood_mapping_gee.py` | Optional Google Earth Engine alternative (**never executed**) |
@@ -769,7 +794,7 @@ No machine learning is used. The problem is well served by physically interpreta
 ```bash
 python -m venv .venv && .venv\Scripts\activate      # Windows (source .venv/bin/activate on Linux/macOS)
 pip install -r requirements.txt
-python scripts/fetch_sentinel1.py                     # remote RTC items -> data/intermediate/ caches (~2 GB)
+python scripts/fetch_sentinel1.py                     # remote RTC items (Lagos window only) -> data/intermediate/ and data/raw/s1_rtc_crops/
 python scripts/fetch_ancillary.py                     # DEM, JRC GSW v1.3, WorldCover, WorldPop, buildings, OSM
 python scripts/build_notebooks.py 01 02 03 04 05      # all maps, figures and statistics
 python scripts/verify_provenance.py                   # caches vs remote source
@@ -778,17 +803,19 @@ python scripts/make_workflow_diagram.py
 python scripts/build_report.py docs/research_report.md reports/final_report.pdf
 ```
 
-Sentinel-1 data are read anonymously from Microsoft Planetary Computer, and no account is needed. Signed asset URLs expire after about one hour and are re-signed per request. The only random elements are fixed-seed (42) samples for the validation and terrain statistics.
+Sentinel-1 data are read anonymously from Microsoft Planetary Computer, and no account is needed. Signed asset URLs are time-limited. The retrieval code resolves and signs them again on every attempt, and removes the tokens from all log output. The only random elements are fixed-seed (42) samples for the validation and terrain statistics.
 
 ### 18.4 Reproducibility status
 
-| Claim | Status |
-|---|---|
-| Cached Sentinel-1 rasters equal the remote source for the recorded item IDs | Verified in sampled windows (27 of 27 identical) |
-| Notebooks 01–05 regenerate all maps and statistics from the cached data | Demonstrated, 28 December 2026 |
-| Flood map re-derives exactly from the cached dB rasters | Demonstrated (0 differing pixels) |
-| One-pass `scripts/run_all.py` from a fresh clone on another machine | **Not demonstrated** |
-| Future re-download gives identical inputs | Depends on the data providers; OSM and building footprints change over time |
+Four levels of reproducibility are distinguished. Each claim is limited to what was actually observed.
+
+| Level | Claim | Status |
+|---|---|---|
+| Sampled provenance verification | Cached Sentinel-1 rasters equal the remote source for the recorded item IDs | **Verified in sampled windows**: 27 of 27 windows identical, 0 NoData-mask mismatches. Run in the original working copy on 28 December 2026 and again in the fresh-clone working copy on 29 December 2026 (`provenance_verification.csv`). This samples three 512 × 512 windows per raster, not every pixel |
+| Cached-data reproducibility | Notebooks 01–05 regenerate all maps and statistics from the cached inputs; the flood map re-derives exactly from the cached dB rasters | **Demonstrated**: 28 December 2026 in the original working copy (0 differing flood-map pixels), and 29 December 2026 in the fresh-clone working copy |
+| Pipeline execution in a fresh clone | `python scripts/run_all.py` completes in a newly cloned working copy | **Completed on 29 December 2026** in a fresh clone of the repository, on the author's machine. It fetched or reused the Sentinel-1 and ancillary inputs, verified provenance (27 of 27 windows identical), executed the five notebooks, passed 57 tests, and generated the workflow diagram and the PDF. Limits of this evidence: (i) some inputs were already in that clone's cache, retrieved by two earlier interrupted invocations, so not every input was downloaded during the completing run; (ii) it used the author's existing Python installation, not a newly created environment; (iii) it was the same machine as development. In that copy, the five Sentinel-1 VV inputs (pre, post, recession, 23 June and dry-season median) were pixel-identical to the original working copy, and the exposure results were unchanged. The only difference was the total OSM road-network length (17,048.6 km on 29 December against 17,047.3 km on 28 December), because OSM is edited continuously; the road length within the mapped water did not change (4.81 km) |
+| Full clean-room reproduction | One uninterrupted run from an empty cache, in a new environment, on a different machine | **Not demonstrated** |
+| Future re-download | Re-downloading gives identical inputs | Depends on the data providers. OSM and the building footprints change over time, and the Planetary Computer items and RTC processing version must remain available unchanged |
 
 ### 18.5 Outputs
 
@@ -804,4 +831,4 @@ Sentinel-1 data are read anonymously from Microsoft Planetary Computer, and no a
 
 ### 18.6 Statement on use of data and claims
 
-All quantitative statements in this report come from the outputs listed above; no figures were estimated outside the workflow. Press reports are cited for event documentation only. This work has not been peer-reviewed.
+All quantitative statements in this report come from the outputs listed above; no figures were estimated outside the workflow. The exposure figures are spatial overlaps, not confirmed impacts. Press reports are cited for event documentation only. Contains modified Copernicus Sentinel data (2025–2026), processed to RTC γ⁰ by Microsoft Planetary Computer. This work has not been peer-reviewed or independently scientifically validated.

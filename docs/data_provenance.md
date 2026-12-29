@@ -159,9 +159,10 @@ It is an optional, unexecuted alternative, kept for anyone who wants an independ
 
 | Claim | Status |
 |---|---|
-| Sentinel-1 caches equal the remote source for the recorded IDs | **Verified** in sampled windows (§6) |
-| Notebooks 01–05 run from the cached tier-2 data and regenerate all maps and statistics | **Demonstrated** on 28 December 2026 (re-executed after the corrections in this version) |
+| Sentinel-1 caches equal the remote source for the recorded IDs | **Verified in sampled windows** (§6): 27 of 27 identical on 28 December 2026 (original copy) and 29 December 2026 (fresh clone); three 512 × 512 windows per raster, not every pixel |
+| Notebooks 01–05 run from the cached tier-2 data and regenerate all maps and statistics | **Demonstrated** on 28 December 2026 in the original working copy and on 29 December 2026 in the fresh-clone working copy |
 | Flood map re-derives exactly from the cached dB rasters | **Demonstrated** (audit re-derivation, 0 differing pixels) |
 | `pip install -r requirements.txt` resolves in a fresh virtual environment | Resolution checked (`pip install --dry-run`), full install not run |
-| `scripts/run_all.py` from a fresh clone on a different machine, including all downloads | **Failed once** (strile read error in the dry-season composite; retrieval hardened in v1.2, §5.3). **Not yet re-demonstrated.** The fetch scripts ran in the original session in several steps (§5.2), not in one clean pass |
+| `scripts/run_all.py` completes in a fresh clone | **Completed on 29 December 2026** in a fresh clone on the author's machine: data access, provenance verification (27 of 27 windows identical), notebooks 01–05, 57 tests passed, workflow diagram and PDF. Two earlier attempts in that clone failed (strile read in the dry-season composite; read timeout in the building download), which led to the retrieval changes in §5.3. Their downloads were kept, so some inputs were cached when the completing run started. The run used the author's existing Python installation. In that clone, the five Sentinel-1 VV inputs were pixel-identical to the original working copy and the exposure statistics were unchanged; only the total OSM network length differed (17,048.6 km on 29 December against 17,047.3 km on 28 December) because OSM is edited continuously |
+| Full clean-room reproduction (empty cache, new environment, different machine, one uninterrupted run) | **Not demonstrated** |
 | Exact re-download in future | Depends on Planetary Computer keeping the items and the RTC processing version unchanged; OSM and building footprints change over time |

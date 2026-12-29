@@ -216,13 +216,14 @@ exp_sens.round(3).to_csv(C.OUT_STATS / "exposure_sensitivity.csv", index=False)
 exp_sens.round(2)
 
 # %% [markdown]
-# ## Map 06 – Inundation, settlements and infrastructure
+# ## Map 06 – Detected new open surface water, buildings and roads (spatial overlap)
 
 # %%
-SRC6 = ("Sentinel-1D RTC flood extent (this study); Microsoft Global ML Building Footprints (ODbL); © OpenStreetMap contributors (ODbL); "
+SRC6 = ("Sentinel-1 RTC new open surface water (this study); Microsoft Global ML Building Footprints (ODbL); © OpenStreetMap contributors (ODbL); "
         "ESA WorldCover 2021; JRC GSW v1.3 (1984–2020); geoBoundaries (GRID3).")
-fig, ax = V.map_frame(bounds, "Map 06 · Detected new open water overlaid on settlements, buildings and roads (spatial overlap)",
-                      f"{bexp['buildings_intersecting_flood']:,} building footprints and {r_tab.loc['Total','inundated_km']:.1f} km of OSM roads coincide with the inundation mapped on 30 June 2026")
+fig, ax = V.map_frame(bounds, "Map 06 · Detected new open water, buildings and roads (spatial overlap)",
+                      f"{bexp['buildings_intersecting_flood']:,} building footprints and {r_tab.loc['Total','inundated_km']:.1f} km of OSM roads overlap the new open surface water\n"
+                      "detected by Sentinel-1 on 30 June 2026. Spatial overlap only, not confirmed impact.", width=9.5, text_scale=1.35, title_scale=1.12, top_in=1.3, bottom_in=2.05)
 ax.imshow(np.where(block_mean(st_mask.astype('float32')) > 0, 1, 0), extent=ext_d, cmap=V.binary_cmap("#f6f4ef"), interpolation="nearest", zorder=0)
 ax.imshow(block_mean((wc == 50).astype("float32")) > 0.5, extent=ext_d, cmap=V.binary_cmap("#dcd6cc"), interpolation="nearest", zorder=1)
 ax.imshow(block_mean(perm.astype("float32")) > 0.5, extent=ext_d, cmap=V.binary_cmap("#b9d7ea"), interpolation="nearest", zorder=1)
@@ -235,9 +236,9 @@ ex_b = bld[bld.intersects_flood]
 ax.scatter(ex_b.geometry.centroid.x, ex_b.geometry.centroid.y, s=0.6, color="black", lw=0, zorder=6)
 V.fade_outside(ax, st, bounds, alpha=0.85)
 st.boundary.plot(ax=ax, color="black", lw=1.0, zorder=7); lg.boundary.plot(ax=ax, color="#666", lw=0.35, zorder=7)
-handles = [V.patch((1, 0.45, 0.35), "Mapped inundation (30 Jun 2026)"),
-           plt.Line2D([], [], marker="o", ls="", color="black", ms=3, label="Building footprint intersecting inundation"),
-           plt.Line2D([], [], color="#7a0177", lw=1.5, label="Road length within inundation (all OSM classes)"),
+handles = [V.patch((1, 0.45, 0.35), "Detected new open surface water (30 Jun 2026)"),
+           plt.Line2D([], [], marker="o", ls="", color="black", ms=3, label="Building footprint intersecting detected water"),
+           plt.Line2D([], [], color="#7a0177", lw=1.5, label="OSM road within detected water (all classes)"),
            plt.Line2D([], [], color="#8c8c8c", lw=0.8, label="Major roads (motorway–tertiary)"),
            V.patch("#dcd6cc", "Built-up (WorldCover 2021)"), V.patch("#b9d7ea", "Reference (permanent) water")]
 # 10 m detail inset: Ibeju-Lekki coastal corridor (densest exposure)
@@ -257,17 +258,17 @@ roads.cx[ix0:ix1, iy0:iy1].plot(ax=ins, color="#8c8c8c", lw=0.4)
 inter.cx[ix0:ix1, iy0:iy1].plot(ax=ins, color="#7a0177", lw=1.6)
 ins.set_xlim(ix0, ix1); ins.set_ylim(iy0, iy1); ins.set_xticks([]); ins.set_yticks([])
 ins.set_xlabel(""); ins.set_ylabel("")
-ins.text(0.01, 0.985, "Detail (10 m): Ibeju-Lekki coastal corridor (grey = other buildings)",
-         transform=ins.transAxes, fontsize=6.5, fontweight="bold", va="top", ha="left",
+ins.text(0.01, 0.985, "Detail (10 m): Ibeju-Lekki\ncoastal corridor (grey =\nother buildings)",
+         transform=ins.transAxes, fontsize=8, fontweight="bold", va="top", ha="left",
          bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=20)
 V.add_scalebar(ins, location="lower right")
 ax.add_patch(Rectangle((ix0, iy0), ix1 - ix0, iy1 - iy0, fill=False, ec="black", lw=0.9, zorder=9))
-V.finish_map(fig, ax, SRC6, legend_handles=handles, ncol=3)
+V.finish_map(fig, ax, SRC6, legend_handles=handles, ncol=2)
 V.save(fig, "map06_infrastructure_exposure")
 
 # %% [markdown]
-# ## Map 09 – Population exposure
-# Exposed population (areal-weighted estimator) summed on a 1 km grid, over WorldPop 2025 population density.
+# ## Map 07 – Modelled population overlapping detected water
+# Modelled population overlapping detected water (areal-weighted estimator) summed on a 1 km grid, over WorldPop 2025 population density.
 
 # %%
 from rasterio.warp import reproject, Resampling
@@ -291,9 +292,10 @@ from affine import Affine
 reproject(np.where(np.isfinite(pop), pop, 0).astype("float32"), disp, src_transform=tr, src_crs="EPSG:4326",
           dst_transform=Affine(RES * FD, 0, gb.affine.c, 0, -RES * FD, gb.affine.f), dst_crs=C.CRS_PROC, resampling=Resampling.average)
 disp_dens = disp / cell_km2  # mean people per WorldPop cell -> people per km2
-fig, ax = V.map_frame(bounds, "Map 09 · Modelled population overlapping detected new open water (WorldPop 2025)",
-                      f"Circles: exposed population per ~1 km cell (areal-weighted). Total: {pexp['exposed_areal_weighted']:,.0f} (central), "
-                      f"{pexp['exposed_majority_cell']:,.0f}–{pexp['exposed_any_overlap']:,.0f} (conservative–upper). Not people affected or displaced.")
+fig, ax = V.map_frame(bounds, "Map 07 · Modelled population overlapping detected new open water",
+                      f"Circles: WorldPop 2025 modelled population overlapping detected water, per ~1 km cell.\n"
+                      f"Total {pexp['exposed_areal_weighted']:,.0f} (central, areal-weighted); {pexp['exposed_majority_cell']:,.0f}–{pexp['exposed_any_overlap']:,.0f} (conservative–upper).\n"
+                      "Spatial overlap only, not people affected or displaced.", width=9.5, text_scale=1.35, title_scale=1.12, top_in=1.6, bottom_in=1.85)
 im = ax.imshow(np.where(disp > 0.05, disp_dens, np.nan), extent=(gb.affine.c, gb.affine.c + w_ * RES, gb.affine.f - h_ * RES, gb.affine.f),
                cmap="Greys", norm=plt.matplotlib.colors.LogNorm(vmin=100, vmax=50000), interpolation="nearest", alpha=0.8, zorder=1)
 ax.imshow(block_mean(perm.astype("float32")) > 0.5, extent=ext_d, cmap=V.binary_cmap("#b9d7ea"), interpolation="nearest", zorder=1)
@@ -301,13 +303,11 @@ sc = ax.scatter(px, py, s=np.clip(vals, 0, None) ** 0.5 * 2.2, c=vals, cmap="YlO
                 edgecolor="#5a0000", lw=0.25, alpha=0.9, zorder=4)
 V.fade_outside(ax, st, bounds, alpha=0.85)
 st.boundary.plot(ax=ax, color="black", lw=1.0, zorder=6); lg.boundary.plot(ax=ax, color="#666", lw=0.35, zorder=6)
-cax = ax.inset_axes([0.67, 0.10, 0.18, 0.025]); cb = fig.colorbar(im, cax=cax, orientation="horizontal")
-cb.set_label("population density, people/km² (approx.)", fontsize=6.5); cb.ax.xaxis.set_label_position("top"); cb.ax.tick_params(labelsize=6)
-cax2 = ax.inset_axes([0.45, 0.10, 0.18, 0.025]); cb2 = fig.colorbar(sc, cax=cax2, orientation="horizontal")
-cb2.set_label("exposed population per ~1 km cell", fontsize=6.5); cb2.ax.xaxis.set_label_position("top"); cb2.ax.tick_params(labelsize=6)
-V.finish_map(fig, ax, "WorldPop Global2 R2025A 2025 constrained 100 m (CC BY 4.0); Sentinel-1 flood extent (this study); JRC GSW; geoBoundaries (GRID3).",
+V.bottom_colorbar(fig, ax, sc, "modelled population overlapping\ndetected water, per ~1 km cell", x0=0.36, width=0.25)
+V.bottom_colorbar(fig, ax, im, "population density\n(people/km², approx.)", x0=0.70, width=0.25)
+V.finish_map(fig, ax, "WorldPop Global2 R2025A 2025 constrained 100 m (CC BY 4.0); Sentinel-1 new open surface water (this study); JRC GSW; geoBoundaries (GRID3).",
              legend_handles=[V.patch("#b9d7ea", "Reference (permanent) water")], ncol=1)
-V.save(fig, "map09_population_exposure")
+V.save(fig, "map07_population_overlap")
 del exp_cell, disp; gc.collect()
 
 # %% [markdown]
@@ -340,48 +340,47 @@ fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
 rng = np.random.default_rng(0)
 def samp(a, m, n=300000):
     v = a[m]; v = v[np.isfinite(v)]; return rng.choice(v, min(n, v.size), replace=False)
-for lab, m, col in [("inundated", flood & land, "#e8412c"), ("not inundated (analysed land)", land & ~flood, "#7f7f7f")]:
+for lab, m, col in [("mapped as new open water", flood & land, "#e8412c"), ("not mapped (analysed land)", land & ~flood, "#7f7f7f")]:
     axes[0].hist(samp(dem, m), bins=np.arange(-5, 61, 1), density=True, histtype="step", lw=1.5, color=col, label=lab)
 axes[0].set_xlabel("Copernicus DEM elevation (m, EGM2008)"); axes[0].set_ylabel("density"); axes[0].legend(fontsize=7)
 axes[0].set_title("(a) Elevation distribution", fontsize=10, loc="left")
 lbl = [f"{a:g}–{b:g}" for a, b in zip(eb.bin_low, eb.bin_high)]
 axes[1].bar(range(len(eb)), 100 * eb.inundated_fraction, color="#e8412c")
 axes[1].set_xticks(range(len(eb))); axes[1].set_xticklabels(lbl, rotation=60, fontsize=7)
-axes[1].set_xlabel("elevation band (m)"); axes[1].set_ylabel("% of analysed land inundated")
-axes[1].set_title("(b) Inundated share by elevation band", fontsize=10, loc="left")
+axes[1].set_xlabel("elevation band (m)"); axes[1].set_ylabel("% of analysed land mapped")
+axes[1].set_title("(b) Mapped share by elevation band", fontsize=10, loc="left")
 lbl2 = [f"{a/1000:g}–{b/1000:g}" for a, b in zip(db.bin_low, db.bin_high)]
 axes[2].bar(range(len(db)), 100 * db.inundated_fraction, color="#2b8cbe")
 axes[2].set_xticks(range(len(db))); axes[2].set_xticklabels(lbl2, rotation=60, fontsize=7)
-axes[2].set_xlabel("distance to permanent water (km)"); axes[2].set_ylabel("% of analysed land inundated")
-axes[2].set_title("(c) Inundated share by distance to water", fontsize=10, loc="left")
-fig.text(0.01, -0.02, "Sources: Copernicus DEM GLO-30 (© DLR/Airbus, provided under COPERNICUS by the EU and ESA); JRC GSW v1.3 (1984–2020); Sentinel-1 flood extent (this study).", fontsize=7)
+axes[2].set_xlabel("distance to permanent water (km)"); axes[2].set_ylabel("% of analysed land mapped")
+axes[2].set_title("(c) Mapped share by distance to water", fontsize=10, loc="left")
+fig.text(0.01, -0.02, "Sources: Copernicus DEM GLO-30 (© DLR/Airbus, provided under COPERNICUS by the EU and ESA); JRC GSW v1.3 (1984–2020); Sentinel-1 new open surface water (this study).", fontsize=7)
 fig.tight_layout(); fig.savefig(C.OUT_FIGS / "terrain_relationships.png", dpi=250, bbox_inches="tight"); plt.show()
 eb.round(4)
 
 # %% [markdown]
-# ## Maps 07 & 08 – Elevation and slope
+# ## Maps 08 & 09 – Elevation and slope
 
 # %%
 SRC_T = "Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA); geoBoundaries (GRID3); JRC GSW."
 for num, arr, title, sub, cmap, vmin, vmax, lab, fname in [
-    (7, dem, "Map 07 · Elevation of Lagos State (Copernicus DEM GLO-30)",
-     "Surface elevation above the EGM2008 geoid; the surface model includes buildings and canopy. Black outline: inundation mapped on 30 June 2026",
-     "terrain", -2, 60, "elevation (m)", "map07_elevation"),
-    (8, slope, "Map 08 · Terrain slope (Horn method on Copernicus DEM GLO-30)",
-     f"Slope in degrees at 10 m (DEM bilinearly resampled from 30 m). Pixels > {C.SLOPE_MAX_DEG:g}° were excluded from flood mapping. Black outline: mapped inundation",
-     "YlGnBu", 0, 15, "slope (°)", "map08_slope")]:
+    (8, dem, "Map 08 · Elevation of Lagos State (Copernicus DEM GLO-30)",
+     "Surface elevation above the EGM2008 geoid; the surface model includes buildings and canopy.\nBlack outline: new open surface water detected on 30 June 2026.",
+     "terrain", -2, 60, "elevation (m)", "map08_elevation"),
+    (9, slope, "Map 09 · Terrain slope (Horn method, Copernicus DEM GLO-30)",
+     f"Slope at 10 m (DEM bilinearly resampled from 30 m); pixels > {C.SLOPE_MAX_DEG:g}° were excluded.\nBlack outline: new open surface water detected on 30 June 2026.",
+     "YlGnBu", 0, 15, "slope (°)", "map09_slope")]:
     d = block_mean(np.where(st_mask, arr, np.nan).astype("float32"))
-    fig, ax = V.map_frame(bounds, title, sub)
+    fig, ax = V.map_frame(bounds, title, sub, width=9.5, text_scale=1.35, title_scale=1.12, top_in=1.3, bottom_in=1.85)
     im = ax.imshow(d, extent=ext_d, cmap=cmap, vmin=vmin, vmax=vmax, interpolation="nearest", zorder=1)
     ax.imshow(block_mean(perm.astype("float32")) > 0.5, extent=ext_d, cmap=V.binary_cmap("#4a7fb5"), interpolation="nearest", zorder=2)
     ax.contour(np.where(ffrac_d > 0.25, 1, 0), levels=[0.5], extent=(ext_d[0], ext_d[1], ext_d[3], ext_d[2]), colors="black",
                linewidths=0.4, origin="upper", zorder=3)
     V.fade_outside(ax, st, bounds, alpha=0.9)
     st.boundary.plot(ax=ax, color="black", lw=1.0, zorder=6); lg.boundary.plot(ax=ax, color="#444", lw=0.3, zorder=6)
-    cax = ax.inset_axes([0.62, 0.10, 0.22, 0.025]); cb = fig.colorbar(im, cax=cax, orientation="horizontal", extend="both")
-    cb.set_label(lab, fontsize=7); cb.ax.xaxis.set_label_position("top"); cb.ax.tick_params(labelsize=6)
+    V.bottom_colorbar(fig, ax, im, lab, x0=0.70, width=0.25, extend="both")
     V.finish_map(fig, ax, SRC_T, legend_handles=[V.patch("#4a7fb5", "Reference (permanent) water"),
-                 plt.Line2D([], [], color="black", lw=0.8, label="Mapped inundation (outline of 50 m cells ≥ 25 % inundated)")], ncol=2)
+                 plt.Line2D([], [], color="black", lw=0.8, label="Detected new open surface water\n(outline of 50 m cells ≥ 25 % mapped)")], ncol=1)
     V.save(fig, fname)
 del dem, slope, dist; gc.collect()
 

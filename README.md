@@ -97,8 +97,8 @@ flowchart TD
 | | |
 |---|---|
 | ![Map 05](outputs/maps/map05_flood_extent.png) Map 05: new open surface water | ![Map 04](outputs/maps/map04_change_vv.png) Map 04: VV change |
-| ![Map 06](outputs/maps/map06_infrastructure_exposure.png) Map 06: infrastructure | ![Map 09](outputs/maps/map09_population_exposure.png) Map 09: population |
-| ![Map 07](outputs/maps/map07_elevation.png) Map 07: elevation | ![Map 08](outputs/maps/map08_slope.png) Map 08: slope |
+| ![Map 06](outputs/maps/map06_infrastructure_exposure.png) Map 06: buildings and roads (overlap) | ![Map 07](outputs/maps/map07_population_overlap.png) Map 07: modelled population (overlap) |
+| ![Map 08](outputs/maps/map08_elevation.png) Map 08: elevation | ![Map 09](outputs/maps/map09_slope.png) Map 09: slope |
 | ![Map 02](outputs/maps/map02_pre_event_vv.png) Map 02: pre-event VV | ![Map 03](outputs/maps/map03_post_event_vv.png) Map 03: post-event VV |
 
 All maps are in [`outputs/maps/`](outputs/maps) as PNG (300 dpi) and PDF. Each has a title, legend, scale bar, north arrow, CRS and data credits.
@@ -173,7 +173,7 @@ python scripts/run_all.py
 
 Fallback if remote range reads keep failing: set the mode to `"full"` (`load_sentinel1_composite(..., mode="full")`), which first downloads each complete provider RTC COG. The full VV files are about **2 GB each (about 16 GB for eight)**. This is the same provider product, not the original GRD.
 
-`run_all.py` runs the steps below in order. **Each step has been run on its own. A fresh-clone `run_all.py` pass failed once in the dry-season composite (see above) and has not yet been re-demonstrated after the fix** (see [`docs/data_provenance.md`](docs/data_provenance.md#8-reproducibility-status)). The notebooks have been re-executed from the cached data after the v1.1 corrections.
+`run_all.py` runs the steps below in order. On 29 December 2026 `python scripts/run_all.py` completed in a fresh clone of the repository on the author's machine. It covered data access, provenance verification (27 of 27 sampled windows identical), notebooks 01–05, 57 passing tests, the workflow diagram and the PDF. Some inputs were already cached in that clone by two earlier interrupted runs, and the run used the author's existing Python installation. This is therefore **not** a zero-cache, clean-environment or different-machine reproduction, which has not been demonstrated. The first fresh-clone attempt had failed in the dry-season composite, and a second in the building-footprint download; both led to the retrieval changes described above. The four levels of reproducibility (sampled provenance verification, cached-data reproducibility, fresh-clone pipeline execution, full clean-room reproduction) are set out in [`docs/data_provenance.md`](docs/data_provenance.md#8-reproducibility-status) and §18.4 of the report.
 
 | Step | Command |
 |---|---|

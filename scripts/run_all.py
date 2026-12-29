@@ -1,8 +1,9 @@
 """Pipeline driver: data access, provenance check, notebooks, tests, report.
 
-Status: every step below has been run individually; a fresh-clone pass of this driver failed once
-(strile read error, since hardened) and has NOT yet
-been run end to end in a single pass from a fresh clone.
+Status (29 December 2026): this driver completed in a fresh clone of the repository on the
+author's machine. Some inputs were already cached in that clone by two earlier interrupted runs,
+and the run used the author's existing Python installation, so it is NOT a zero-cache,
+clean-environment or different-machine reproduction (see docs/data_provenance.md, section 8).
 
     python scripts/run_all.py            # download (cached) + notebooks 01-05 + tests + PDF report
 

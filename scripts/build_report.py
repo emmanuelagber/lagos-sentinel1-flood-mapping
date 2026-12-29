@@ -22,7 +22,8 @@ body { font-family: 'Segoe UI', 'DejaVu Sans', Arial, sans-serif; font-size: 10.
 h1 { font-size: 19pt; margin: 0 0 4pt 0; line-height: 1.2; }
 h2 { font-size: 13.5pt; border-bottom: 1.5px solid #333; padding-bottom: 2pt; margin-top: 18pt; page-break-after: avoid; }
 h3 { font-size: 11.2pt; margin-top: 12pt; page-break-after: avoid; }
-p, li { text-align: justify; }
+p, li { text-align: justify; overflow-wrap: anywhere; }
+td, th { overflow-wrap: anywhere; }
 table { border-collapse: collapse; margin: 6pt 0 10pt 0; font-size: 8.6pt; width: 100%; page-break-inside: avoid; }
 th, td { border: 0.6px solid #999; padding: 2.5pt 4pt; vertical-align: top; }
 th { background: #eceae4; text-align: left; }

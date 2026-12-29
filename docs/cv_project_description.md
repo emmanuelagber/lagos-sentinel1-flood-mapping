@@ -31,7 +31,7 @@ I designed and carried out an independent Sentinel-1 radar study of the June 202
 | "people / buildings affected" | "spatial overlap with modelled population / building footprints" |
 | "validated" / "accurate" / "23 tests validate the method" | "software unit tests on synthetic data; no flood accuracy could be assessed" |
 | "proved that SAR cannot see urban floods" | "observed almost no detected water near reported urban flooding, consistent with known SAR limits" |
-| "fully reproducible" | "documented and re-executable from cached data; a one-pass clean-clone run has not yet been demonstrated" |
+| "fully reproducible" | "documented and re-executable; the pipeline completed in a fresh clone with partly cached inputs; clean-room reproduction not yet demonstrated" |
 | "used Google Earth Engine" | (do not mention GEE as used; the script was never executed) |
 
 ## Skills demonstrated

@@ -19,4 +19,4 @@ if _spec and _spec.submodule_search_locations:
     if _os.path.isdir(_gdal):
         _os.environ["GDAL_DATA"] = _gdal
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

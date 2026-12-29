@@ -52,5 +52,5 @@ This project is a **retrospective, single-event Earth Observation study of detec
 
 * The Sentinel-1 data are the provider's RTC γ⁰ product (Microsoft Planetary Computer `sentinel-1-rtc`, derived from GRD), accessed remotely. The project did not process original GRD data, so errors in the provider's processing would carry through.
 * Cached rasters were verified against the remote source in sampled windows only.
-* Notebooks 01–05 have been re-executed from the cached data. A one-pass run of `scripts/run_all.py` from a fresh clone on another machine has **not** been demonstrated. See [`data_provenance.md`](data_provenance.md#8-reproducibility-status).
+* Notebooks 01–05 have been re-executed from the cached data. `scripts/run_all.py` completed in a fresh clone on the author's machine on 29 December 2026, but with some inputs already cached and the existing Python installation. A full clean-room reproduction (empty cache, new environment, different machine) has **not** been demonstrated. See [`data_provenance.md`](data_provenance.md#8-reproducibility-status).
 * Google Earth Engine was not used; `gee/flood_mapping_gee.py` was never executed.

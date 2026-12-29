@@ -46,7 +46,7 @@ val[["layer", "threshold_db", "n", "overall_accuracy", "precision", "recall", "f
 
 # %% [markdown]
 # ## 2. Report-based plausibility check
-# Neighbourhoods named as flooded in the press reports of 30 June – 2 July 2026 (Vanguard and Premium Times via AllAfrica) are geocoded with OpenStreetMap Nominatim (cached in `data/reference/reported_flood_locations.csv`). For each we compute the share of analysed land mapped as inundated within 1 km and 2 km, and the share of built-up land.
+# Neighbourhoods named as flooded in three press reports dated 1 July 2026 (Vanguard and Premium Times, via AllAfrica; "Lekki" in the reports is geocoded as Lekki Phase 1) are geocoded with OpenStreetMap Nominatim (cached in `data/reference/reported_flood_locations.csv`). For each we compute the share of analysed land mapped as new open water within 1 km and 2 km, and the share of built-up land.
 #
 # Limitations of this check: a neighbourhood name geocodes to a single point although reports describe flooding at street level somewhere in that neighbourhood; reports are biased towards places where journalists and road users are; and absence of mapped inundation does **not** contradict a report, because C-band SAR is known from the literature to have limited sensitivity to street-level flooding in dense built-up areas. The check therefore tests *consistency*, not accuracy.
 
@@ -93,7 +93,7 @@ base_share = flood.sum() / land.sum()
 plaus["ratio_to_state_mean_2km"] = plaus["inundated_share_2km"] / base_share
 plaus = plaus.sort_values("inundated_share_2km", ascending=False)
 plaus.round(4).to_csv(C.OUT_STATS / "plausibility_reported_locations.csv", index=False)
-print(f"State-wide share of analysed land mapped inundated: {base_share:.3%}")
+print(f"State-wide share of analysed land mapped as new open water: {base_share:.3%}")
 print(f"Reported locations with any mapped inundation within 2 km: {(plaus.inundated_share_2km > 0).sum()} of {len(plaus)}; "
       f"above the state mean: {(plaus.ratio_to_state_mean_2km > 1).sum()}")
 plaus.round(4)
@@ -104,10 +104,10 @@ x = np.arange(len(plaus))
 sc = ax.bar(x, 100 * plaus["inundated_share_2km"], color=plt.cm.copper_r(plaus["builtup_share_1km"]))
 ax.axhline(100 * base_share, color="k", ls="--", lw=1, label=f"state mean ({100*base_share:.2f} %)")
 ax.set_xticks(x); ax.set_xticklabels(plaus.location, rotation=60, ha="right", fontsize=8)
-ax.set_ylabel("% of analysed land mapped inundated\nwithin 2 km"); ax.legend(fontsize=8)
+ax.set_ylabel("% of analysed land mapped as\nnew open water within 2 km"); ax.legend(fontsize=8)
 sm = plt.cm.ScalarMappable(cmap="copper_r", norm=plt.Normalize(0, 1)); cb = plt.colorbar(sm, ax=ax, pad=0.01)
 cb.set_label("built-up share within 1 km", fontsize=8)
-ax.set_title("Mapped inundation around neighbourhoods reported as flooded (press, 30 Jun–2 Jul 2026)", fontsize=10, loc="left")
+ax.set_title("Detected new open water around locations named as flooded in press reports of 1 July 2026", fontsize=10, loc="left")
 fig.tight_layout(); fig.savefig(C.OUT_FIGS / "plausibility_reported_locations.png", dpi=250); plt.show()
 
 # %% [markdown]
@@ -148,9 +148,9 @@ o = o.sort_values("change_vs_primary_pct")
 fig, ax = plt.subplots(figsize=(10, 0.32 * len(o) + 1.2))
 ax.barh(o.label, o.change_vs_primary_pct, color=np.where(o.change_vs_primary_pct < 0, "#2b8cbe", "#e8412c"))
 ax.axvline(0, color="k", lw=0.8)
-ax.set_xlabel(f"change in mapped inundation vs primary configuration (%)  [primary = {summ['flood_km2_primary']:.1f} km²]")
+ax.set_xlabel(f"change in mapped new open water area vs primary configuration (%)  [primary = {summ['flood_km2_primary']:.1f} km²]")
 ax.tick_params(axis="y", labelsize=7.5)
-ax.set_title("One-at-a-time sensitivity of the mapped flood extent", fontsize=10, loc="left")
+ax.set_title("One-at-a-time sensitivity of the mapped new open water", fontsize=10, loc="left")
 fig.tight_layout(); fig.savefig(C.OUT_FIGS / "sensitivity_one_at_a_time.png", dpi=250); plt.show()
 grid = pd.read_csv(C.OUT_STATS / "sensitivity_thresholds.csv")
 print(f"Threshold grid (20 configurations): {grid.km2.min():.1f} – {grid.km2.max():.1f} km²; "
@@ -276,10 +276,11 @@ V.fade_outside(ax, st, bounds, alpha=0.85)
 lg.boundary.plot(ax=ax, color="#666", lw=0.35, zorder=5); st.boundary.plot(ax=ax, color="black", lw=1, zorder=6)
 ax.set_xlabel(""); ax.set_ylabel("")
 V.add_graticule(ax); V.add_north_arrow(ax); V.add_scalebar(ax)
-cax = ax.inset_axes([0.73, 0.94, 0.18, 0.025]); cb = fig.colorbar(im, cax=cax, orientation="horizontal")
-cb.set_label("detection frequency (of 20 configurations)", fontsize=7); cb.ax.tick_params(labelsize=6)
+# legend and colour bar sit in the empty (outside-Lagos) north-west corner, clear of the mapped area
+cax = ax.inset_axes([0.015, 0.56, 0.17, 0.03]); cb = fig.colorbar(im, cax=cax, orientation="horizontal")
+cb.set_label("detection frequency (of 20 configurations)", fontsize=7); cb.ax.xaxis.set_label_position("top"); cb.ax.tick_params(labelsize=6)
 ax.legend(handles=[V.patch("#9ecae1", "Reference (permanent) water"), V.patch("#d6d0c6", "Built-up"), V.patch("#e3e3e3", "No SAR coverage")],
-          loc="lower right", fontsize=7, framealpha=0.9)
+          loc="upper left", fontsize=7, framealpha=0.9)
 ax.set_title(f"(a) New open surface water detected on 30 June 2026 — primary map {summ['flood_km2_primary']:.1f} km², "
              f"threshold range {summ['flood_km2_range_20cfg'][0]:.1f}–{summ['flood_km2_range_20cfg'][1]:.1f} km²", fontsize=10, loc="left")
 # (b) LGA bar chart
@@ -288,13 +289,13 @@ row_h = 0.875 - map_h - 0.22 - row_y + 0.10
 axb = fig.add_axes([0.11, row_y, 0.20, row_h])
 t = lga_t.sort_values("inundated_km2", ascending=True).tail(10)
 axb.barh(t.LGA, t.inundated_km2, color="#e8412c")
-axb.set_xlabel("mapped inundation (km²)"); axb.set_title("(b) Top 10 LGAs by mapped inundation", fontsize=10, loc="left")
+axb.set_xlabel("mapped new open water (km²)"); axb.set_title("(b) Top 10 LGAs by mapped new open water", fontsize=10, loc="left")
 axb.tick_params(axis="y", labelsize=8)
 # (c) land cover
 axc = fig.add_axes([0.48, row_y, 0.20, row_h])
 l2 = lc[lc.inundated_km2 > 0].sort_values("inundated_km2")
 axc.barh(l2.worldcover_2021, 100 * l2.share_of_inundation, color="#7f6a4f")
-axc.set_xlabel("% of mapped inundation"); axc.set_title("(c) Pre-event land cover of inundated pixels", fontsize=10, loc="left")
+axc.set_xlabel("% of mapped new open water"); axc.set_title("(c) Pre-event land cover of mapped pixels", fontsize=10, loc="left")
 axc.tick_params(axis="y", labelsize=8)
 # (d) key exposure numbers
 axd = fig.add_axes([0.75, row_y, 0.23, row_h]); axd.set_axis_off()
@@ -304,9 +305,9 @@ txt = [("Modelled population overlapping mapped water*", f"{pe['exposed_areal_we
        ("Building footprints intersecting", f"{be['buildings_intersecting_flood']:,}",
         f"{expo['sensitivity']['buildings_shift20m_min']}–{expo['sensitivity']['buildings_shift20m_max']} if edges shift 20 m; {expo['sensitivity']['buildings_buffer20m']} with +20 m buffer"),
        ("Road centreline within mapped water", f"{expo['roads_km_inundated']:,.1f} km",
-        f"{expo['sensitivity']['road_km_shift20m_min']:.1f}–{expo['sensitivity']['road_km_shift20m_max']:.1f} km if edges shift 20 m; {expo['sensitivity']['road_km_buffer20m']:.1f} km with +20 m buffer"),
+        f"{expo['sensitivity']['road_km_shift20m_min']:.2f}–{expo['sensitivity']['road_km_shift20m_max']:.2f} km if edges shift 20 m; {expo['sensitivity']['road_km_buffer20m']:.1f} km with +20 m buffer"),
        ("Water classifier vs JRC (pre-event VV)", f"F1 = {val.set_index('layer').loc['pre_vv','f1']:.2f}", "not a flood accuracy (no reference exists)")]
-axd.set_title("(d) Exposure and evidence summary", fontsize=10, loc="left")
+axd.set_title("(d) Spatial overlap and evidence summary", fontsize=10, loc="left")
 for i, (k, v, s) in enumerate(txt):
     y = 0.92 - i * 0.25
     axd.text(0.0, y, k, fontsize=8.5, color="#444", transform=axd.transAxes)

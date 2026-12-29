@@ -1,6 +1,6 @@
 # Technical interview preparation sheet
 
-*A study aid for explaining and defending the Lagos Sentinel-1 surface-water change-detection project. All numbers refer to the outputs in `outputs/statistics/` (v1.1.0).*
+*A study aid for explaining and defending the Lagos Sentinel-1 surface-water change-detection project. All numbers refer to the outputs in `outputs/statistics/` (v1.2.0).*
 
 ---
 
@@ -142,7 +142,8 @@ From Microsoft Planetary Computer's `sentinel-1-rtc` collection. That is Sentine
   * notebooks are generated from plain-Python sources and executed headlessly, and I re-ran all five after the corrections;
   * the flood map re-derives bit-for-bit from the cached rasters;
   * dependencies are pinned and the random seed is fixed.
-* **What I have not done yet:** a single clean run of the whole pipeline from a fresh clone on another machine. The original data retrieval happened in several steps, which I documented.
+* **Fresh clone:** `run_all.py` completed in a fresh clone on my own machine (29 Dec 2026). The first two attempts failed on flaky downloads, which is why the retrieval code now retries and resumes. Some inputs were already cached by those attempts, so I describe it as a fresh-clone run with partial cache, not a clean-room reproduction.
+* **What I have not done yet:** a run from an empty cache, in a new environment, on a different machine.
 
 **Q: What do your 57 tests show?**
 They are software unit tests on small synthetic arrays. They check that dB conversion, the Lee filter, Otsu, the change rule, area correction, exposure estimators and polygonisation behave as specified. They are not validation of the flood map and contain no Lagos data.

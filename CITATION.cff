@@ -8,8 +8,8 @@ authors:
     given-names: "Oryina Emmanuel"
     city: "Lagos"
     country: "NG"
-version: "1.1.0"
-date-released: "2026-12-28"
+version: "1.2.0"
+date-released: "2026-12-29"
 license: MIT
 keywords:
   - Sentinel-1
