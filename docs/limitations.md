@@ -25,7 +25,7 @@ This project is a **retrospective, single-event Earth Observation study of detec
 * **No independent, contemporaneous flood reference exists.** All Sentinel-2 and Landsat scenes around 30 June are cloud-covered over Lagos, and no Copernicus EMS activation was found. **No flood-map accuracy metrics are reported.**
 * The accuracy figures that *are* reported (against JRC GSW) test the separation of stable water from stable land. They do not test flood detection.
 * The press-report plausibility check is qualitative. Reports name neighbourhoods, not mapped extents, and are biased towards roads and central districts.
-* The 55 unit tests are **software tests on synthetic arrays and simulated failures**. They show the code behaves as specified; they are not scientific validation of the flood map.
+* The 57 unit tests are **software tests on synthetic arrays and simulated failures**. They show the code behaves as specified; they are not scientific validation of the flood map.
 
 ## 4. Ancillary data
 

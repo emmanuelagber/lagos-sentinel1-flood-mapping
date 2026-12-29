@@ -144,7 +144,7 @@ From Microsoft Planetary Computer's `sentinel-1-rtc` collection. That is Sentine
   * dependencies are pinned and the random seed is fixed.
 * **What I have not done yet:** a single clean run of the whole pipeline from a fresh clone on another machine. The original data retrieval happened in several steps, which I documented.
 
-**Q: What do your 55 tests show?**
+**Q: What do your 57 tests show?**
 They are software unit tests on small synthetic arrays. They check that dB conversion, the Lee filter, Otsu, the change rule, area correction, exposure estimators and polygonisation behave as specified. They are not validation of the flood map and contain no Lagos data.
 
 **Q: Why should we trust a project that hasn't been peer-reviewed?**

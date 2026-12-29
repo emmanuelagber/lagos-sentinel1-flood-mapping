@@ -132,7 +132,7 @@ These results come from the executed notebooks; the tables are in [`outputs/stat
   * **What the data cannot settle:** which of these explanations applies.
 * **Validation.** All optical imagery was cloud-covered and there was no Copernicus EMS activation, so **no flood-map accuracy metrics are reported**.
   * **Classifier test.** The water/land classifier agrees with JRC reference water at F1 = 0.98 before the event and 0.94 during it. That figure tests the classifier on stable surfaces, not the flood map.
-  * **Software tests.** The 55 unit tests (24 numerical core, 31 retrieval and failure handling) are software tests on synthetic data or simulated failures, not scientific validation.
+  * **Software tests.** The 57 unit tests (24 numerical core, 33 retrieval and failure handling) are software tests on synthetic data or simulated failures, not scientific validation.
 
 ## 10. Limitations
 
@@ -169,7 +169,7 @@ python scripts/run_all.py
 * the eight dry-season scenes are fixed in `config.DRY_BASELINE_ITEMS`. The run stops if STAC returns a different list. A scene that still fails after all attempts is named in the error, **no composite is written**, and the other scenes remain cached for the re-run;
 * each scene is cached as a GeoTIFF crop on the analysis grid in `data/raw/s1_rtc_crops/`. The median is computed from those local crops, which holds the same pixels as the remote read, so the statistic is unchanged;
 * all outputs are written as `<name>.part` and renamed only after they have been re-opened and checked. Any `*.part` file found at start-up is deleted;
-* the composite gets a `dry_median_vv.provenance.json` (scene ids, sizes, sha256, URLs **without** tokens) and the scene ids are embedded in the GeoTIFF tags. Signed URLs and SAS tokens are removed from all log and error text.
+* the composite gets a `dry_median_vv.provenance.json` (scene ids, sizes, sha256, URLs **without** tokens) and the scene ids are embedded in the GeoTIFF tags. Signed URLs and SAS tokens are removed from all log and error text, including lines that odc-loader and GDAL log themselves.
 
 Fallback if remote range reads keep failing: set the mode to `"full"` (`load_sentinel1_composite(..., mode="full")`), which first downloads each complete provider RTC COG. The full VV files are about **2 GB each (about 16 GB for eight)**. This is the same provider product, not the original GRD.
 

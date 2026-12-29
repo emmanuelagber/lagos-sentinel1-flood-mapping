@@ -437,3 +437,26 @@ def test_composite_stops_if_catalogue_list_differs(monkeypatch, tmp_path):
     with pytest.raises(AcquisitionError, match="missing=\\['b_rtc'\\]"):
         D.load_sentinel1_composite("w", tmp_path, expected_ids=ids, crop_folder=tmp_path / "c")
     assert not list(tmp_path.glob("*.tif"))
+
+
+def test_third_party_log_records_are_redacted(caplog, capfd):
+    import logging
+    RT.install_log_redaction()
+    RT.install_log_redaction()                       # idempotent
+    log = logging.getLogger("odc.loader.test")
+    with caplog.at_level(logging.WARNING):
+        log.warning("Failed to load %s:%d due to rasterio error: '%s'", SAS, 1, "Read failed")
+    assert "SECRET" not in caplog.text and "<redacted>" in caplog.text
+    assert "Failed to load" in caplog.text and "x.tif" in caplog.text
+
+
+def test_ancillary_download_retries_timeouts_and_validates_gzip(server, tmp_path):
+    import gzip as gz
+    s = server(["truncate", "500", "ok"])
+    # payload is not gzip: validation must reject it rather than accept a bad file
+    def check(p):
+        with gz.open(p, "rb") as fh:
+            fh.read()
+    with pytest.raises(AcquisitionError):
+        _dl(lambda n: s.url, tmp_path / "t.gz", attempts=3, validate=check)
+    assert list(tmp_path.iterdir()) == []

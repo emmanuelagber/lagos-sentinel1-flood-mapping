@@ -39,9 +39,11 @@ from . import raster_io as R
 
 def geoboundaries_meta(level: str) -> dict:
     """Return the geoBoundaries API metadata record for Nigeria at ``level``."""
-    r = requests.get(C.GEOBOUNDARIES_API.format(level=level), timeout=60)
-    r.raise_for_status()
-    return r.json()
+    def get(_n):
+        r = requests.get(C.GEOBOUNDARIES_API.format(level=level), timeout=60)
+        r.raise_for_status()
+        return r.json()
+    return retry_call(get, what=f"geoBoundaries metadata {level}")
 
 
 def get_boundaries(level: str = "ADM1") -> gpd.GeoDataFrame:
@@ -50,10 +52,11 @@ def get_boundaries(level: str = "ADM1") -> gpd.GeoDataFrame:
     meta_out = C.DATA_RAW / f"geoBoundaries_NGA_{level}_meta.json"
     if not out.exists():
         meta = geoboundaries_meta(level)
-        r = requests.get(meta["gjDownloadURL"], timeout=300)
-        r.raise_for_status()
-        gdf = gpd.read_file(io.BytesIO(r.content))
-        gdf.to_file(out, driver="GPKG")
+        raw = C.DATA_RAW / f"geoBoundaries_NGA_{level}.geojson"
+        download_verified(lambda n: meta["gjDownloadURL"], raw, what=f"geoBoundaries {level}")
+        gdf = gpd.read_file(raw)
+        with atomic_output(out) as tmp:
+            gdf.to_file(tmp, driver="GPKG")
         meta_out.write_text(json.dumps(meta, indent=2))
     return gpd.read_file(out)
 
@@ -411,9 +414,12 @@ def load_single_asset_collection(collection: str, asset: str, bbox=C.LAGOS_BBOX,
         raise RuntimeError(f"No items in {collection} for {bbox}")
     # All tiles of a static product share one nominal date, so grouping by
     # solar day mosaics them into a single layer (first valid pixel wins).
-    ds = load_stac_raster(items, [asset], resolution=resolution, resampling=resampling,
-                          groupby="solar_day")
-    da = ds[asset].isel(time=0).compute()
+    def read(_n):
+        fresh = list(stac_client().search(collections=[collection], bbox=bbox, **search_kw).item_collection())
+        ds = load_stac_raster(fresh, [asset], resolution=resolution, resampling=resampling,
+                              groupby="solar_day")
+        return ds[asset].isel(time=0).compute()
+    da = retry_call(read, what=f"{collection}/{asset}", retry_on=(Exception,))
     da.attrs["items"] = [it.id for it in items]
     return da
 
@@ -429,15 +435,8 @@ WORLDPOP_URLS = {
 
 
 def download(url: str, out: Path, chunk=1 << 20) -> Path:
-    if out.exists() and out.stat().st_size > 0:
-        return out
-    tmp = out.with_suffix(out.suffix + ".part")
-    with requests.get(url, stream=True, timeout=120) as r:
-        r.raise_for_status()
-        with open(tmp, "wb") as fh:
-            for block in r.iter_content(chunk):
-                fh.write(block)
-    tmp.replace(out)
+    """Resumable, retried, size-checked download (``.part`` + atomic rename)."""
+    download_verified(lambda n: url, out, what=Path(url).name, chunk=chunk)
     return out
 
 
@@ -459,8 +458,9 @@ def clip_raster_to_bbox(src_path: Path, out_path: Path, bbox=C.LAGOS_BBOX) -> Pa
         prof = src.profile.copy()
         prof.update(height=data.shape[0], width=data.shape[1],
                     transform=src.window_transform(win), compress="deflate")
-        with rasterio.open(out_path, "w", **prof) as dst:
-            dst.write(data, 1)
+        with atomic_output(out_path) as tmp:
+            with rasterio.open(tmp, "w", **prof) as dst:
+                dst.write(data, 1)
     return out_path
 
 
@@ -481,19 +481,29 @@ def get_ms_buildings(aoi: gpd.GeoDataFrame, bbox=C.LAGOS_BBOX) -> gpd.GeoDataFra
     out = C.DATA_RAW / "ms_buildings_lagos.parquet"
     if out.exists():
         return gpd.read_parquet(out)
-    idx = pd.read_csv(MS_BUILDINGS_INDEX, dtype={"QuadKey": str})
+    idx_file = C.DATA_RAW / "ms_buildings_dataset-links.csv"
+    download_verified(lambda n: MS_BUILDINGS_INDEX, idx_file, what="MS buildings index")
+    idx = pd.read_csv(idx_file, dtype={"QuadKey": str})
     qks = _quadkeys_for_bbox(bbox)
     sel = idx[(idx["Location"] == "Nigeria") & (idx["QuadKey"].isin(qks))]
     frames = []
     for url in sel["Url"]:
-        raw = requests.get(url, timeout=300).content
-        with gzip.open(io.BytesIO(raw), "rt") as fh:
+        gz = C.DATA_RAW / "ms_buildings_tiles" / Path(url.split("?")[0]).name
+        gz.parent.mkdir(parents=True, exist_ok=True)
+
+        def _check(p):
+            with gzip.open(p, "rb") as fh:       # reads to the end: detects truncation
+                while fh.read(1 << 24):
+                    pass
+        download_verified(lambda n, u=url: u, gz, what=f"MS buildings {gz.name}", validate=_check)
+        with gzip.open(gz, "rt") as fh:
             geoms = [shape(json.loads(line)["geometry"]) for line in fh]
         frames.append(gpd.GeoDataFrame(geometry=geoms, crs=C.CRS_GEO))
     gdf = pd.concat(frames, ignore_index=True)
     gdf = gpd.GeoDataFrame(gdf, crs=C.CRS_GEO)
     gdf = gdf[gdf.intersects(aoi.union_all())].reset_index(drop=True)
-    gdf.to_parquet(out)
+    with atomic_output(out) as tmp:
+        gdf.to_parquet(tmp)
     return gdf
 
 
@@ -514,11 +524,14 @@ def get_osm_roads(aoi: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 
     ox.settings.requests_timeout = 600
     ox.settings.max_query_area_size = 50 * 1000 * 50 * 1000
-    feats = ox.features_from_polygon(aoi.union_all(), tags={"highway": ROAD_CLASSES})
+    poly = aoi.union_all()
+    feats = retry_call(lambda n: ox.features_from_polygon(poly, tags={"highway": ROAD_CLASSES}),
+                       what="OSM roads (Overpass)", attempts=4, base=15, retry_on=(Exception,))
     feats = feats[feats.geometry.geom_type.isin(["LineString", "MultiLineString"])]
     keep = [c for c in ("highway", "name", "ref", "surface") if c in feats.columns]
     roads = feats[keep + ["geometry"]].reset_index()
     roads["highway"] = roads["highway"].astype(str)
     roads = gpd.GeoDataFrame(roads, crs=C.CRS_GEO)
-    roads.to_parquet(out)
+    with atomic_output(out) as tmp:
+        roads.to_parquet(tmp)
     return roads

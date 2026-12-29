@@ -760,7 +760,7 @@ No machine learning is used. The problem is well served by physically interpreta
 | `scripts/verify_provenance.py` | Re-queries STAC and compares cached rasters with the remote COGs |
 | `scripts/run_all.py` | Pipeline driver (not yet run end to end in one pass, see §18.4) |
 | `notebooks/01–05` | Executed analysis notebooks (generated from `notebooks/src/*.py`) |
-| `tests/test_core.py`, `tests/test_retrieval.py` | 55 software unit tests (24 core on synthetic data; 31 retrieval/failure handling with simulated faults) |
+| `tests/test_core.py`, `tests/test_retrieval.py` | 57 software unit tests (24 core on synthetic data; 33 retrieval/failure handling with simulated faults) |
 | `gee/flood_mapping_gee.py` | Optional Google Earth Engine alternative (**never executed**) |
 | `docs/data_provenance.md` | Data provenance and execution record |
 
@@ -773,7 +773,7 @@ python scripts/fetch_sentinel1.py                     # remote RTC items -> data
 python scripts/fetch_ancillary.py                     # DEM, JRC GSW v1.3, WorldCover, WorldPop, buildings, OSM
 python scripts/build_notebooks.py 01 02 03 04 05      # all maps, figures and statistics
 python scripts/verify_provenance.py                   # caches vs remote source
-python -m pytest -q tests                             # 55 software tests (synthetic data, simulated failures)
+python -m pytest -q tests                             # 57 software tests (synthetic data, simulated failures)
 python scripts/make_workflow_diagram.py
 python scripts/build_report.py docs/research_report.md reports/final_report.pdf
 ```

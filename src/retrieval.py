@@ -46,6 +46,37 @@ def redact_text(text: object) -> str:
     return _SAS.sub(r"\1=<redacted>", redact_url(str(text)))
 
 
+def install_log_redaction() -> None:
+    """Strip SAS tokens from *every* log record in the process.
+
+    Third-party libraries (odc-loader: "Failed to load <signed url> ...", GDAL via
+    rasterio) log full signed URLs themselves. A record factory sees each record
+    before any handler, so no token can reach the console or a log file.
+    Safe to call more than once.
+    """
+    import logging
+
+    old = logging.getLogRecordFactory()
+    if getattr(old, "_redacts_sas", False):
+        return
+
+    def factory(*a, **k):
+        rec = old(*a, **k)
+        try:
+            msg = rec.getMessage()
+        except Exception:
+            return rec
+        red = redact_text(msg)
+        if red != msg:
+            rec.msg, rec.args = red, ()
+        return rec
+    factory._redacts_sas = True
+    logging.setLogRecordFactory(factory)
+
+
+install_log_redaction()
+
+
 # --------------------------------------------------------------------------
 # Bounded retry with exponential backoff
 # --------------------------------------------------------------------------

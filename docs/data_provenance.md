@@ -67,7 +67,7 @@ python scripts/fetch_sentinel1.py      # tier 1 -> tier 2 (Sentinel-1 caches + s
 python scripts/fetch_ancillary.py      # DEM, JRC GSW, WorldCover, WorldPop, buildings, OSM
 python scripts/build_notebooks.py 01 02 03 04 05   # tier 2 -> tier 3 (all maps, figures, statistics)
 python scripts/verify_provenance.py    # re-query STAC and compare caches with the remote COGs
-python -m pytest -q tests              # 55 software unit tests (24 core + 31 retrieval; synthetic data, simulated failures)
+python -m pytest -q tests              # 57 software unit tests (24 core + 33 retrieval; synthetic data, simulated failures)
 python scripts/make_workflow_diagram.py
 python scripts/build_report.py docs/research_report.md reports/final_report.pdf
 ```
@@ -116,7 +116,7 @@ A fresh-clone test failed here with `RasterioIOError: Read failed` / `_TIFFParti
 | Median computed from the local crops: NaN-aware, `value > 0`, nearest neighbour, same grid | `median_of_crops` |
 | `.part` file plus atomic rename after a re-open check; stale `.part` removed at start | `retrieval.atomic_output`, `raster_io.write` |
 | Scene ids in the GeoTIFF tag and in `dry_median_vv.provenance.json` (sizes, sha256, redacted URLs) | `load_sentinel1_composite` |
-| No SAS tokens in logs or error messages | `retrieval.redact_url`, `redact_text` |
+| No SAS tokens in logs or error messages, including third-party log lines (odc-loader logs full signed URLs itself; a global log-record filter strips them) | `retrieval.redact_url`, `redact_text`, `install_log_redaction` |
 | Fallback `mode="full"`: download each full provider RTC COG (about 2 GB per scene and band), resume and verify | `download_scene_band` |
 
 None of this changes the product (provider RTC γ⁰, no original GRD), the grid, the mask or the statistic. The flood methodology, thresholds and results are untouched. Tests: `tests/test_retrieval.py`. They use simulated failures only, not real network faults.
